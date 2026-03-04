@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Participatory Monitoring — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --cream:       #FDF6EE;
+  --cream-dark:  #F5EBDD;
+  --teal:        #0D9488;
+  --teal-dark:   #0B7A6F;
+  --teal-darker: #065F56;
+  --teal-light:  #CCFBF1;
+  --teal-50:     #F0FDFA;
+  --brown-900:   #3E2723;
+  --brown-700:   #5D4037;
+  --brown-500:   #795548;
+  --brown-300:   #A1887F;
+  --brown-100:   #D7CCC8;
+  --amber:       #F59E0B;
+  --amber-dark:  #D97706;
+  --amber-light: #FEF3C7;
+  --green:       #16A34A;
+  --green-light: #DCFCE7;
+  --red:         #DC2626;
+  --red-light:   #FEE2E2;
+  --white:       #FFFFFF;
+  --shadow-sm:   0 1px 3px rgba(0,0,0,0.07);
+  --shadow-md:   0 4px 14px rgba(0,0,0,0.08);
+  --shadow-lg:   0 8px 28px rgba(0,0,0,0.12);
+  --radius-sm:   10px;
+  --radius-md:   16px;
+  --radius-lg:   24px;
+  --radius-full: 9999px;
+  --font:        'DM Sans', system-ui, sans-serif;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: var(--font);
+  background: #E8E0D8;
+  color: var(--brown-900);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+
+/* ============================================================
+   PROTOTYPE TOOLBAR
+   ============================================================ */
+.proto-toolbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; height: 56px;
+  background: var(--brown-900); color: var(--white);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+}
+.proto-logo {
+  font-weight: 700; font-size: 15px; letter-spacing: 0.3px;
+  opacity: 0.95;
+}
+.proto-tabs { display: flex; gap: 4px; background: rgba(255,255,255,0.1); border-radius: var(--radius-full); padding: 3px; }
+.proto-tab {
+  padding: 6px 18px; border-radius: var(--radius-full);
+  font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6);
+  transition: all 0.25s;
+}
+.proto-tab.active { background: var(--teal); color: var(--white); }
+.proto-tab:hover:not(.active) { color: rgba(255,255,255,0.9); }
+
+/* ============================================================
+   VIEW CONTAINERS
+   ============================================================ */
+.view { display: none; padding-top: 56px; min-height: 100vh; }
+.view.active { display: block; }
+
+/* ============================================================
+   PHONE FRAME
+   ============================================================ */
+#mobile-view {
+  display: none; align-items: flex-start; justify-content: center;
+  padding: 32px 16px;
+}
+#mobile-view.active { display: flex; }
+
+.phone-frame {
+  width: 390px; height: 844px;
+  background: #1a1a1a;
+  border-radius: 52px;
+  padding: 12px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(255,255,255,0.1);
+  position: relative;
+  flex-shrink: 0;
+}
+.phone-notch {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 28px; background: #1a1a1a;
+  border-radius: 0 0 18px 18px; z-index: 20;
+}
+.phone-screen {
+  width: 100%; height: 100%;
+  background: var(--cream);
+  border-radius: 42px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ============================================================
+   MOBILE SCREENS (common)
+   ============================================================ */
+.m-screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.35s ease;
+  transform: translateX(30px);
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+.m-screen.active {
+  opacity: 1; pointer-events: auto; transform: translateX(0);
+}
+.m-screen.exit-left {
+  opacity: 0; transform: translateX(-30px);
+}
+.m-screen::-webkit-scrollbar { display: none; }
+
+.m-header {
+  display: flex; align-items: center; padding: 52px 20px 12px;
+  gap: 12px; flex-shrink: 0;
+}
+.m-header-title {
+  flex: 1; text-align: center;
+  font-size: 17px; font-weight: 700;
+}
+.m-header-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--brown-700);
+  transition: background 0.2s;
+}
+.m-header-btn:hover { background: rgba(0,0,0,0.05); }
+
+.m-body { flex: 1; padding: 0 20px 20px; }
+.m-body-flush { flex: 1; padding: 0; }
+
+.m-label {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--brown-500);
+}
+
+.m-btn-primary {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 16px 24px;
+  background: var(--teal); color: var(--white);
+  font-size: 16px; font-weight: 700;
+  border-radius: var(--radius-lg);
+  transition: background 0.2s, transform 0.15s;
+  flex-shrink: 0;
+}
+.m-btn-primary:hover { background: var(--teal-dark); }
+.m-btn-primary:active { transform: scale(0.97); }
+
+.m-card {
+  background: var(--white);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Bottom Navigation */
+.m-bottom-nav {
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 8px 0 28px; flex-shrink: 0;
+  background: var(--cream);
+  border-top: 1px solid var(--cream-dark);
+}
+.m-nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 16px;
+  font-size: 11px; font-weight: 600;
+  color: var(--brown-300);
+  transition: color 0.2s;
+}
+.m-nav-item.active { color: var(--teal); }
+.m-nav-item svg { width: 22px; height: 22px; }
+
+/* ============================================================
+   SCREEN: WELCOME
+   ============================================================ */
+#welcome { background: var(--cream); }
+.welcome-illustration {
+  width: 100%; height: 320px; display: flex;
+  align-items: flex-end; justify-content: center;
+  padding-top: 50px;
+  background: linear-gradient(180deg, var(--cream) 0%, var(--cream-dark) 100%);
+  overflow: hidden; flex-shrink: 0;
+}
+.welcome-illustration svg { width: 280px; height: 250px; }
+.welcome-title {
+  text-align: center; padding: 24px 20px 4px;
+  font-size: 26px; font-weight: 700;
+}
+.welcome-subtitle {
+  text-align: center; padding: 0 20px 20px;
+  font-size: 15px; color: var(--brown-500);
+}
+.welcome-sheet {
+  flex: 1; background: var(--white);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px 32px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+}
+.welcome-sheet-handle {
+  width: 36px; height: 4px; border-radius: 4px;
+  background: var(--brown-100); margin: 0 auto 16px;
+}
+.program-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; margin-bottom: 10px;
+  border: 1.5px solid #F0E9E0;
+  border-radius: var(--radius-md);
+  transition: all 0.2s; cursor: pointer;
+}
+.program-item:hover { border-color: var(--teal); background: var(--teal-50); }
+.program-icon {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.program-icon svg { width: 22px; height: 22px; }
+.program-name { font-size: 16px; font-weight: 700; }
+.program-region { font-size: 13px; color: var(--brown-500); margin-top: 1px; }
+.program-chevron {
+  margin-left: auto; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--cream); display: flex; align-items: center; justify-content: center;
+  color: var(--brown-500); flex-shrink: 0;
+}
+
+/* ============================================================
+   SCREEN: HOME
+   ============================================================ */
+#home { background: var(--cream); }
+.home-top { padding: 52px 20px 0; flex-shrink: 0; }
+.home-greeting { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--brown-500); }
+.home-name { font-size: 30px; font-weight: 700; margin-top: 2px; line-height: 1.15; }
+.home-status {
+  position: absolute; top: 56px; right: 20px;
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: var(--radius-full);
+  background: var(--green-light); color: var(--green);
+  font-size: 12px; font-weight: 600;
+}
+.home-status-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.home-cta {
+  margin: 20px 20px 0; padding: 22px;
+  background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+  border-radius: var(--radius-lg); color: var(--white);
+  cursor: pointer; transition: transform 0.2s;
+  position: relative; overflow: hidden;
+}
+.home-cta:hover { transform: scale(1.01); }
+.home-cta::after {
+  content: ''; position: absolute; top: -30px; right: -20px;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+}
+.home-cta-icon {
+  width: 38px; height: 38px; border-radius: 12px;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 12px;
+}
+.home-cta-icon svg { width: 20px; height: 20px; }
+.home-cta-title { font-size: 19px; font-weight: 700; }
+.home-cta-sub { font-size: 13px; opacity: 0.8; margin-top: 3px; }
+
+.home-section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24px 20px 12px;
+}
+.home-section-title { font-size: 18px; font-weight: 700; }
+.home-section-link { font-size: 13px; font-weight: 600; color: var(--teal); }
+
+.home-tasks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px; }
+.home-task-card {
+  background: var(--white); border-radius: var(--radius-md);
+  padding: 16px; cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s;
+}
+.home-task-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.home-task-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 10px;
+}
+.home-task-icon svg { width: 18px; height: 18px; }
+.home-task-type {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; margin-bottom: 3px;
+}
+.home-task-name { font-size: 14px; font-weight: 700; }
+.home-task-dist { font-size: 12px; color: var(--brown-300); margin-top: 4px; display: flex; align-items: center; gap: 3px; }
+
+.home-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 20px 0; }
+.home-stat {
+  border-radius: var(--radius-md); padding: 16px; text-align: center;
+}
+.home-stat-val { font-size: 28px; font-weight: 700; }
+.home-stat-label { font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+/* ============================================================
+   SCREEN: VISIT DETAIL
+   ============================================================ */
+#visit-detail { background: var(--cream); }
+.visit-map-area { height: 320px; position: relative; flex-shrink: 0; }
+.visit-map-area .leaflet-container { height: 100%; width: 100%; }
+.visit-back-btn {
+  position: absolute; top: 52px; left: 16px; z-index: 500;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--white); box-shadow: var(--shadow-md);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--brown-700);
+}
+.visit-sheet {
+  flex: 1; background: var(--white);
+  border-radius: 24px 24px 0 0;
+  margin-top: -24px; position: relative; z-index: 400;
+  padding: 10px 20px 32px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+}
+.visit-sheet-handle { width: 36px; height: 4px; border-radius: 4px; background: var(--brown-100); margin: 0 auto 14px; }
+.visit-badge {
+  display: inline-block; font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--amber-dark); margin-bottom: 6px;
+}
+.visit-title-row { display: flex; align-items: center; justify-content: space-between; }
+.visit-title { font-size: 24px; font-weight: 700; }
+.visit-title-icon {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--amber-light);
+  display: flex; align-items: center; justify-content: center;
+}
+.visit-location { font-size: 14px; color: var(--brown-500); margin-top: 4px; display: flex; align-items: center; gap: 5px; }
+.visit-mission {
+  display: flex; gap: 12px; margin-top: 18px;
+  padding: 16px; background: var(--cream);
+  border-radius: var(--radius-md);
+}
+.visit-mission-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: var(--teal-light);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: var(--teal);
+}
+.visit-mission-title { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.visit-mission-text { font-size: 13px; color: var(--brown-500); line-height: 1.45; }
+.visit-info-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.visit-info-item {
+  padding: 12px 14px; background: var(--cream);
+  border-radius: var(--radius-sm);
+}
+.visit-info-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--brown-500); }
+.visit-info-value { font-size: 15px; font-weight: 700; margin-top: 4px; }
+.visit-action { padding: 16px 20px 0; flex-shrink: 0; }
+
+/* ============================================================
+   SCREEN: SURVEY
+   ============================================================ */
+#survey { background: var(--cream); }
+.survey-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 52px 20px 12px; flex-shrink: 0;
+}
+.survey-close {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--brown-500);
+}
+.survey-counter {
+  padding: 5px 14px; border-radius: var(--radius-full);
+  background: var(--teal-light); color: var(--teal-dark);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+}
+.survey-help {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--teal-light); color: var(--teal);
+  display: flex; align-items: center; justify-content: center;
+}
+.survey-progress {
+  display: flex; gap: 4px; padding: 0 20px 0; flex-shrink: 0;
+}
+.survey-progress-seg {
+  flex: 1; height: 5px; border-radius: 5px;
+  background: var(--cream-dark);
+  transition: background 0.4s;
+}
+.survey-progress-seg.done { background: var(--green); }
+.survey-progress-seg.current { background: var(--amber); }
+
+.survey-body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+.survey-illustration {
+  width: 160px; height: 160px; border-radius: 50%;
+  background: var(--cream-dark);
+  display: flex; align-items: center; justify-content: center;
+  margin: 16px 0 24px; position: relative;
+}
+.survey-illustration-inner {
+  width: 90px; height: 90px; border-radius: 50%;
+  background: var(--teal); display: flex;
+  align-items: center; justify-content: center; color: var(--white);
+}
+.survey-illustration-badge {
+  position: absolute; bottom: 20px; right: 15px;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--amber); color: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.survey-question { font-size: 21px; font-weight: 700; text-align: center; line-height: 1.3; }
+.survey-instruction { font-size: 14px; color: var(--brown-500); text-align: center; margin-top: 6px; }
+
+.survey-options { width: 100%; margin-top: 28px; display: flex; flex-direction: column; gap: 12px; }
+.survey-option {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px; background: var(--white);
+  border-radius: var(--radius-md); cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s; box-shadow: var(--shadow-sm);
+}
+.survey-option:hover { border-color: var(--cream-dark); }
+.survey-option.selected { border-color: var(--teal); background: var(--teal-50); }
+.survey-option-icon {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.survey-option-label { font-size: 16px; font-weight: 700; }
+.survey-option-desc { font-size: 13px; color: var(--brown-500); margin-top: 1px; }
+.survey-option-radio {
+  margin-left: auto; width: 22px; height: 22px;
+  border-radius: 50%; border: 2px solid var(--brown-100);
+  transition: all 0.2s; flex-shrink: 0;
+}
+.survey-option.selected .survey-option-radio {
+  border-color: var(--teal); background: var(--teal);
+  box-shadow: inset 0 0 0 4px var(--white);
+}
+
+.survey-footer {
+  padding: 8px 20px 32px; text-align: center;
+  font-size: 12px; color: var(--brown-300); flex-shrink: 0;
+}
+
+.survey-nav {
+  display: flex; gap: 10px; padding: 0 20px 0; flex-shrink: 0;
+}
+.survey-nav-btn {
+  flex: 1; padding: 14px; border-radius: var(--radius-lg);
+  font-size: 15px; font-weight: 700; text-align: center;
+  transition: all 0.2s;
+}
+.survey-nav-back {
+  background: var(--cream-dark); color: var(--brown-700);
+}
+.survey-nav-next {
+  background: var(--teal); color: var(--white);
+}
+.survey-nav-next:hover { background: var(--teal-dark); }
+.survey-nav-next:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ============================================================
+   SCREEN: REVIEW
+   ============================================================ */
+#review { background: var(--cream); }
+.review-heading { font-size: 22px; font-weight: 700; margin-bottom: 3px; }
+.review-sub { font-size: 14px; color: var(--brown-500); margin-bottom: 20px; }
+.review-cards { display: flex; flex-direction: column; gap: 12px; }
+.review-card {
+  background: var(--white); border-radius: var(--radius-md);
+  padding: 16px; box-shadow: var(--shadow-sm);
+  display: flex; align-items: flex-start; gap: 0;
+  flex-direction: column; position: relative;
+}
+.review-card-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--brown-500); margin-bottom: 8px; }
+.review-card-value { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.review-card-edit {
+  position: absolute; top: 14px; right: 14px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--cream); display: flex;
+  align-items: center; justify-content: center;
+  color: var(--brown-500); transition: background 0.2s;
+}
+.review-card-edit:hover { background: var(--cream-dark); }
+.review-card-photo {
+  width: 64px; height: 64px; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--teal-light), var(--cream-dark));
+  display: flex; align-items: center; justify-content: center;
+  color: var(--teal);
+}
+.review-card-note {
+  font-size: 15px; font-style: italic; color: var(--brown-700);
+  line-height: 1.45;
+}
+.review-gps-status { color: var(--green); font-weight: 700; display: flex; align-items: center; gap: 5px; }
+.review-gps-acc { font-size: 13px; color: var(--brown-500); margin-top: 2px; }
+.review-action { padding: 20px 20px 32px; flex-shrink: 0; }
+
+/* ============================================================
+   SCREEN: HISTORY
+   ============================================================ */
+#history { background: var(--white); }
+.history-header {
+  background: linear-gradient(135deg, #0FBCB0 0%, var(--teal-dark) 100%);
+  padding: 52px 20px 24px; color: var(--white);
+  flex-shrink: 0; position: relative;
+}
+.history-header-top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.history-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+}
+.history-user-name { font-size: 13px; opacity: 0.85; }
+.history-user-title { font-size: 20px; font-weight: 700; }
+.history-online {
+  position: absolute; top: 56px; right: 20px;
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; color: #7DFFCC;
+  background: rgba(255,255,255,0.12); padding: 4px 10px;
+  border-radius: var(--radius-full);
+}
+.history-online-dot { width: 6px; height: 6px; border-radius: 50%; background: #7DFFCC; }
+.history-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.history-stat-card {
+  border-radius: var(--radius-md); padding: 14px 16px;
+  text-align: center;
+}
+.history-stat-val { font-size: 26px; font-weight: 700; }
+.history-stat-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: 0.9; }
+
+.history-tabs {
+  display: flex; gap: 6px; padding: 16px 20px 12px;
+  flex-shrink: 0;
+}
+.history-tab {
+  padding: 7px 14px; border-radius: var(--radius-full);
+  font-size: 13px; font-weight: 600;
+  color: var(--brown-500); background: var(--cream);
+  transition: all 0.2s;
+}
+.history-tab.active { background: var(--brown-900); color: var(--white); }
+
+.history-list { flex: 1; padding: 0 20px; overflow-y: auto; }
+.history-date-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--brown-300); padding: 16px 0 8px; }
+.history-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 0; cursor: pointer;
+  transition: background 0.15s;
+}
+.history-item-icon {
+  width: 42px; height: 42px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.history-item-icon svg { width: 20px; height: 20px; }
+.history-item-name { font-size: 15px; font-weight: 600; }
+.history-item-meta { font-size: 12px; color: var(--brown-300); margin-top: 2px; }
+.history-item-status { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.history-item-sync svg { width: 18px; height: 18px; }
+.history-item-progress {
+  width: 60px; height: 4px; border-radius: 4px;
+  background: #FFE0B2;
+}
+.history-item-progress-bar {
+  height: 100%; border-radius: 4px;
+  background: var(--amber);
+  animation: progressPulse 2s ease-in-out infinite;
+}
+@keyframes progressPulse {
+  0%, 100% { width: 60%; }
+  50% { width: 75%; }
+}
+.history-item-waiting { font-size: 10px; color: var(--amber); font-weight: 600; font-style: italic; }
+
+.history-motivation {
+  text-align: center; padding: 20px 20px 12px;
+  color: var(--brown-300); font-size: 13px;
+  font-style: italic;
+}
+
+.history-bottom-nav {
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 8px 0 28px; flex-shrink: 0;
+  position: relative;
+}
+.history-nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 11px; font-weight: 600; color: var(--brown-300);
+  padding: 4px 16px; transition: color 0.2s;
+}
+.history-nav-item.active { color: var(--teal); }
+.history-nav-item svg { width: 22px; height: 22px; }
+.history-fab {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--teal); color: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(13,148,136,0.4);
+  margin-top: -20px;
+}
+
+/* ============================================================
+   SCREEN: REPORT SENT (SUCCESS)
+   ============================================================ */
+#report-sent { background: var(--cream); align-items: center; justify-content: center; }
+.success-circle {
+  width: 120px; height: 120px; border-radius: 50%;
+  background: var(--green-light); display: flex;
+  align-items: center; justify-content: center;
+  margin-bottom: 24px; animation: scaleIn 0.5s ease;
+}
+.success-circle-inner {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--green); color: var(--white);
+  display: flex; align-items: center; justify-content: center;
+}
+@keyframes scaleIn {
+  0% { transform: scale(0); } 100% { transform: scale(1); }
+}
+.success-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+.success-sub { font-size: 15px; color: var(--brown-500); text-align: center; max-width: 260px; line-height: 1.5; margin-bottom: 32px; }
+.success-btn {
+  padding: 14px 40px; border-radius: var(--radius-lg);
+  background: var(--teal); color: var(--white);
+  font-size: 15px; font-weight: 700;
+}
+
+/* ============================================================
+   DASHBOARD LAYOUT
+   ============================================================ */
+#dashboard-view { display: none; }
+#dashboard-view.active { display: block; }
+
+.dash-layout {
+  display: flex; min-height: calc(100vh - 56px);
+}
+
+.dash-sidebar {
+  width: 240px; background: var(--brown-900);
+  color: var(--white); padding: 24px 0;
+  display: flex; flex-direction: column;
+  flex-shrink: 0; position: sticky; top: 56px;
+  height: calc(100vh - 56px); overflow-y: auto;
+}
+.dash-sidebar-brand {
+  padding: 0 20px 24px; font-size: 15px; font-weight: 700;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.dash-sidebar-brand-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--teal); display: flex;
+  align-items: center; justify-content: center;
+}
+.dash-nav { flex: 1; padding: 12px 0; }
+.dash-nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; font-size: 14px; font-weight: 500;
+  color: rgba(255,255,255,0.55);
+  transition: all 0.2s; cursor: pointer;
+  border-left: 3px solid transparent;
+}
+.dash-nav-item:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.04); }
+.dash-nav-item.active {
+  color: var(--white); background: rgba(255,255,255,0.08);
+  border-left-color: var(--teal);
+}
+.dash-nav-item svg { width: 18px; height: 18px; opacity: 0.7; }
+.dash-nav-item.active svg { opacity: 1; }
+.dash-nav-badge {
+  margin-left: auto; background: var(--amber);
+  color: var(--brown-900); font-size: 11px; font-weight: 700;
+  padding: 2px 7px; border-radius: var(--radius-full);
+}
+.dash-sidebar-user {
+  padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex; align-items: center; gap: 10px;
+}
+.dash-sidebar-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--teal); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700;
+}
+.dash-sidebar-uname { font-size: 13px; font-weight: 600; }
+.dash-sidebar-urole { font-size: 11px; opacity: 0.5; }
+
+.dash-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.dash-topbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 28px; background: var(--white);
+  border-bottom: 1px solid #EDE8E2;
+  flex-shrink: 0;
+}
+.dash-topbar-title { font-size: 20px; font-weight: 700; }
+.dash-topbar-spacer { flex: 1; }
+.dash-search {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px; background: var(--cream);
+  border-radius: var(--radius-full); width: 240px;
+  border: 1.5px solid transparent;
+  transition: border-color 0.2s;
+}
+.dash-search:focus-within { border-color: var(--teal); }
+.dash-search svg { width: 16px; height: 16px; color: var(--brown-300); flex-shrink: 0; }
+.dash-search input {
+  border: none; background: none; outline: none;
+  font-family: var(--font); font-size: 13px; width: 100%;
+  color: var(--brown-900);
+}
+.dash-topbar-bell {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--cream); display: flex;
+  align-items: center; justify-content: center;
+  position: relative; color: var(--brown-500);
+}
+.dash-topbar-bell-badge {
+  position: absolute; top: 6px; right: 6px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--red); border: 2px solid var(--white);
+}
+.dash-topbar-user {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600;
+}
+.dash-topbar-user-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--teal); color: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700;
+}
+
+.dash-content {
+  flex: 1; padding: 24px 28px;
+  background: var(--cream); overflow-y: auto;
+}
+
+/* Dashboard Pages */
+.dash-page { display: none; }
+.dash-page.active { display: block; animation: fadeIn 0.3s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* KPI Cards */
+.dash-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.dash-kpi {
+  background: var(--white); border-radius: var(--radius-md);
+  padding: 20px; box-shadow: var(--shadow-sm);
+}
+.dash-kpi-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.dash-kpi-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.dash-kpi-change {
+  font-size: 12px; font-weight: 600; padding: 3px 8px;
+  border-radius: var(--radius-full);
+}
+.dash-kpi-value { font-size: 28px; font-weight: 700; }
+.dash-kpi-label { font-size: 13px; color: var(--brown-500); margin-top: 2px; }
+
+/* Charts area */
+.dash-charts { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+.dash-chart-card {
+  background: var(--white); border-radius: var(--radius-md);
+  padding: 20px; box-shadow: var(--shadow-sm);
+}
+.dash-chart-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+.dash-chart-wrap { position: relative; width: 100%; height: 260px; overflow: hidden; }
+.dash-chart-wrap canvas { position: absolute; top: 0; left: 0; width: 100% !important; height: 100% !important; }
+
+/* Recent Table */
+.dash-table-card {
+  background: var(--white); border-radius: var(--radius-md);
+  padding: 20px; box-shadow: var(--shadow-sm);
+}
+.dash-table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.dash-table-title { font-size: 15px; font-weight: 700; }
+.dash-table-action {
+  padding: 6px 14px; border-radius: var(--radius-full);
+  background: var(--cream); font-size: 12px; font-weight: 600;
+  color: var(--brown-700); transition: background 0.2s;
+}
+.dash-table-action:hover { background: var(--cream-dark); }
+table.dash-table { width: 100%; border-collapse: collapse; }
+.dash-table th {
+  text-align: left; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.8px; text-transform: uppercase;
+  color: var(--brown-300); padding: 0 12px 10px;
+  border-bottom: 1px solid #EDE8E2;
+}
+.dash-table td {
+  padding: 12px; font-size: 13px;
+  border-bottom: 1px solid #F5F0EB;
+  vertical-align: middle;
+}
+.dash-table tr:hover td { background: var(--cream); }
+.dash-badge {
+  display: inline-block; padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px; font-weight: 700;
+}
+.dash-badge-verified { background: var(--green-light); color: var(--green); }
+.dash-badge-pending { background: var(--amber-light); color: var(--amber-dark); }
+.dash-badge-new { background: var(--teal-light); color: var(--teal-dark); }
+.dash-badge-flagged { background: var(--red-light); color: var(--red); }
+
+/* Verification page */
+.verif-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.verif-stat {
+  background: var(--white); border-radius: var(--radius-md);
+  padding: 20px; text-align: center; box-shadow: var(--shadow-sm);
+}
+.verif-stat-val { font-size: 32px; font-weight: 700; }
+.verif-stat-label { font-size: 13px; color: var(--brown-500); margin-top: 4px; }
+.verif-filters {
+  display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.verif-filter {
+  padding: 7px 14px; border-radius: var(--radius-full);
+  font-size: 13px; font-weight: 600;
+  background: var(--white); color: var(--brown-700);
+  border: 1.5px solid #EDE8E2;
+  transition: all 0.2s;
+}
+.verif-filter.active { border-color: var(--teal); background: var(--teal-50); color: var(--teal-dark); }
+.verif-filter:hover:not(.active) { border-color: var(--brown-100); }
+
+.verif-detail-panel {
+  display: none; background: var(--white);
+  border-radius: var(--radius-md);
+  padding: 24px; margin-top: 16px;
+  box-shadow: var(--shadow-md);
+  animation: fadeIn 0.3s;
+}
+.verif-detail-panel.visible { display: block; }
+.verif-detail-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.verif-detail-title { font-size: 18px; font-weight: 700; }
+.verif-detail-id { font-size: 12px; color: var(--brown-300); margin-top: 2px; }
+.verif-detail-close {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--cream); display: flex;
+  align-items: center; justify-content: center;
+  color: var(--brown-500);
+}
+.verif-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.verif-detail-field label { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--brown-300); display: block; margin-bottom: 4px; }
+.verif-detail-field span { font-size: 14px; font-weight: 500; }
+.verif-detail-evidence {
+  padding: 16px; background: var(--cream);
+  border-radius: var(--radius-sm); margin-bottom: 16px;
+}
+.verif-detail-evidence-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.verif-detail-photo {
+  width: 100px; height: 80px; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--teal-light), var(--cream-dark));
+  display: flex; align-items: center; justify-content: center; color: var(--teal);
+}
+.verif-detail-notes {
+  margin-top: 10px; font-size: 14px; font-style: italic;
+  color: var(--brown-700); line-height: 1.4;
+}
+.verif-actions { display: flex; gap: 10px; }
+.verif-action-btn {
+  flex: 1; padding: 10px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 700; text-align: center;
+  transition: all 0.2s;
+}
+.verif-btn-approve { background: var(--green); color: var(--white); }
+.verif-btn-approve:hover { background: #15803d; }
+.verif-btn-flag { background: var(--amber-light); color: var(--amber-dark); }
+.verif-btn-flag:hover { background: #fde68a; }
+.verif-btn-reject { background: var(--red-light); color: var(--red); }
+.verif-btn-reject:hover { background: #fecaca; }
+
+/* Dashboard map page */
+.dash-map-container {
+  display: grid; grid-template-columns: 1fr 320px;
+  gap: 16px; height: calc(100vh - 56px - 65px - 48px);
+}
+.dash-map-main {
+  border-radius: var(--radius-md); overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.dash-map-main .leaflet-container { height: 100%; width: 100%; }
+.dash-map-sidebar {
+  background: var(--white); border-radius: var(--radius-md);
+  padding: 20px; overflow-y: auto; box-shadow: var(--shadow-sm);
+}
+.dash-map-sidebar-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+.dash-map-list-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid #F5F0EB;
+  cursor: pointer; transition: background 0.15s;
+}
+.dash-map-list-item:hover { background: var(--cream); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: var(--radius-sm); }
+.dash-map-list-icon {
+  width: 34px; height: 34px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.dash-map-list-name { font-size: 13px; font-weight: 600; }
+.dash-map-list-loc { font-size: 11px; color: var(--brown-300); }
+
+/* Reports page */
+.reports-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.reports-export {
+  padding: 8px 18px; border-radius: var(--radius-full);
+  background: var(--teal); color: var(--white);
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; gap: 6px;
+}
+.reports-export:hover { background: var(--teal-dark); }
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.text-green { color: var(--green); }
+.text-amber { color: var(--amber); }
+.text-red { color: var(--red); }
+.text-teal { color: var(--teal); }
+.bg-green-light { background: var(--green-light); }
+.bg-amber-light { background: var(--amber-light); }
+.bg-red-light { background: var(--red-light); }
+.bg-teal-light { background: var(--teal-light); }
+.bg-blue-light { background: #DBEAFE; }
+.bg-purple-light { background: #EDE9FE; }
+.text-blue { color: #2563EB; }
+.text-purple { color: #7C3AED; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     PROTOTYPE TOOLBAR
+     ============================================================ -->
+<div class="proto-toolbar">
+  <span class="proto-logo">Participatory Monitoring</span>
+  <div class="proto-tabs">
+    <button class="proto-tab active" onclick="switchView('mobile')">Mobile App</button>
+    <button class="proto-tab" onclick="switchView('dashboard')">Dashboard</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     MOBILE VIEW
+     ============================================================ -->
+<div id="mobile-view" class="view active">
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+    <div class="phone-screen">
+
+      <!-- ==================== WELCOME ==================== -->
+      <div id="welcome" class="m-screen active">
+        <div class="welcome-illustration">
+          <svg viewBox="0 0 280 230" fill="none">
+            <!-- Sky / Sun -->
+            <circle cx="230" cy="40" r="30" fill="#F59E0B" opacity="0.8"/>
+            <circle cx="230" cy="40" r="20" fill="#FBBF24"/>
+            <!-- Mountains -->
+            <polygon points="0,180 60,80 120,180" fill="#0D9488" opacity="0.3"/>
+            <polygon points="80,180 160,60 240,180" fill="#0D9488" opacity="0.2"/>
+            <!-- Tree -->
+            <rect x="128" y="130" width="14" height="70" rx="4" fill="#5D4037"/>
+            <ellipse cx="135" cy="105" rx="50" ry="48" fill="#0D9488"/>
+            <ellipse cx="120" cy="110" rx="30" ry="30" fill="#0B7A6F"/>
+            <!-- Huts -->
+            <rect x="30" y="170" width="40" height="30" rx="4" fill="#8D6E63"/>
+            <polygon points="25,172 50,148 75,172" fill="#F59E0B"/>
+            <rect x="195" y="170" width="40" height="30" rx="4" fill="#8D6E63"/>
+            <polygon points="190,172 215,148 240,172" fill="#F59E0B"/>
+            <!-- Ground -->
+            <rect x="0" y="195" width="280" height="40" rx="0" fill="#D7CCC8" opacity="0.5"/>
+            <!-- Doors -->
+            <ellipse cx="50" cy="200" rx="8" ry="12" fill="#5D4037"/>
+            <ellipse cx="215" cy="200" rx="8" ry="12" fill="#5D4037"/>
+          </svg>
+        </div>
+        <div class="welcome-title">Welcome, Committee!</div>
+        <div class="welcome-subtitle">Active projects in your area — Village Ganvié</div>
+        <div class="welcome-sheet">
+          <div class="welcome-sheet-handle"></div>
+          <!-- Admin level context -->
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--teal-50);border-radius:var(--radius-sm);margin-bottom:14px;font-size:12px;color:var(--teal-dark);">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+            <span>Dept. Littoral · Commune Sô-Ava · Arrond. Ganvié · <strong>Village Ganvié</strong></span>
+          </div>
+          <!-- Projects assigned to this admin area by partners -->
+          <div class="program-item" onclick="navigateTo('home')">
+            <div class="program-icon bg-blue-light">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <div>
+              <div class="program-name">Safe Water Ganvié</div>
+              <div class="program-region">WaterAid Bénin · Arrond. Ganvié</div>
+            </div>
+            <div class="program-chevron">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+          <div class="program-item" onclick="navigateTo('home')">
+            <div class="program-icon bg-green-light">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M3 12h3m12 0h3M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6l2.1-2.1"/></svg>
+            </div>
+            <div>
+              <div class="program-name">Sustainable Harvest</div>
+              <div class="program-region">FAO Bénin · Arrond. Ganvié</div>
+            </div>
+            <div class="program-chevron">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+          <div class="program-item" onclick="navigateTo('home')">
+            <div class="program-icon bg-red-light">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <div>
+              <div class="program-name">Community Health</div>
+              <div class="program-region">WHO Bénin · Commune Sô-Ava</div>
+            </div>
+            <div class="program-chevron">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+          <div class="program-item" onclick="navigateTo('home')">
+            <div class="program-icon bg-purple-light">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <div>
+              <div class="program-name">Education Bénin</div>
+              <div class="program-region">UNICEF Bénin · Commune Sô-Ava</div>
+            </div>
+            <div class="program-chevron">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== HOME ==================== -->
+      <div id="home" class="m-screen">
+        <div class="home-top" style="position:relative;">
+          <div class="home-greeting">VILLAGE COMMITTEE</div>
+          <div class="home-name">Bonjour,<br>Kofi!</div>
+          <div class="home-status">
+            <div class="home-status-dot"></div>
+            Connected
+          </div>
+        </div>
+        <div class="home-cta" onclick="navigateTo('survey')">
+          <div class="home-cta-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div class="home-cta-title">Start Monitoring</div>
+          <div class="home-cta-sub">Record a follow-up visit</div>
+        </div>
+        <div class="home-section-header">
+          <div class="home-section-title">Projects to Monitor</div>
+          <button class="home-section-link">See All</button>
+        </div>
+        <div class="home-tasks">
+          <div class="home-task-card" onclick="navigateTo('visit-detail')">
+            <div class="home-task-icon" style="background:#DBEAFE;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <div class="home-task-type" style="color:#2563EB;">REPAIR</div>
+            <div class="home-task-name">Water Pump #42</div>
+            <div class="home-task-dist">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>
+              1.2km
+            </div>
+          </div>
+          <div class="home-task-card" onclick="navigateTo('survey')">
+            <div class="home-task-icon" style="background:#FEF3C7;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <div class="home-task-type" style="color:#D97706;">SURVEY</div>
+            <div class="home-task-name">Primary School</div>
+            <div class="home-task-dist">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>
+              3.5km
+            </div>
+          </div>
+        </div>
+        <div class="home-stats">
+          <div class="home-stat" style="background:var(--green-light);">
+            <div class="home-stat-val text-green">12</div>
+            <div class="home-stat-label text-green">Reports Sent</div>
+          </div>
+          <div class="home-stat" style="background:var(--amber-light);">
+            <div class="home-stat-val text-amber">5</div>
+            <div class="home-stat-label text-amber">Days Active</div>
+          </div>
+        </div>
+        <div style="height:16px;flex-shrink:0;"></div>
+        <div class="m-bottom-nav">
+          <button class="m-nav-item active" onclick="navigateTo('home')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Home
+          </button>
+          <button class="m-nav-item" onclick="navigateTo('visit-detail')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+            Map
+          </button>
+          <button class="m-nav-item" onclick="navigateTo('history')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            History
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== VISIT DETAIL ==================== -->
+      <div id="visit-detail" class="m-screen">
+        <div class="visit-map-area">
+          <div id="visit-map" style="width:100%;height:100%;"></div>
+          <button class="visit-back-btn" onclick="navigateTo('home')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </button>
+        </div>
+        <div class="visit-sheet">
+          <div class="visit-sheet-handle"></div>
+          <div class="visit-badge">PENDING VISIT</div>
+          <div class="visit-title-row">
+            <div class="visit-title">Water Pump #42</div>
+            <div class="visit-title-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+          </div>
+          <div class="visit-location">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Village de Ganvié
+          </div>
+          <div class="visit-mission">
+            <div class="visit-mission-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+            </div>
+            <div>
+              <div class="visit-mission-title">Your Mission</div>
+              <div class="visit-mission-text">Check if water flows clearly when the handle is pumped. Look for any rust or leaks.</div>
+            </div>
+          </div>
+          <div class="visit-info-row">
+            <div class="visit-info-item">
+              <div class="visit-info-label">LAST CHECK</div>
+              <div class="visit-info-value">Oct 12</div>
+            </div>
+            <div class="visit-info-item">
+              <div class="visit-info-label">REPORTER</div>
+              <div class="visit-info-value">Kofi A.</div>
+            </div>
+          </div>
+        </div>
+        <div class="visit-action">
+          <button class="m-btn-primary" onclick="navigateTo('survey')">
+            START VISIT
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== SURVEY ==================== -->
+      <div id="survey" class="m-screen">
+        <div class="survey-header">
+          <button class="survey-close" onclick="navigateTo('home')">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+          <div class="survey-counter" id="survey-counter">QUESTION 1 OF 3</div>
+          <button class="survey-help">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+        </div>
+        <div class="survey-progress" id="survey-progress">
+          <div class="survey-progress-seg current"></div>
+          <div class="survey-progress-seg"></div>
+          <div class="survey-progress-seg"></div>
+        </div>
+
+        <div class="survey-body" id="survey-body">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="survey-nav" id="survey-nav">
+          <button class="survey-nav-btn survey-nav-back" id="survey-back" onclick="surveyPrev()" style="display:none;">Back</button>
+          <button class="survey-nav-btn survey-nav-next" id="survey-next" onclick="surveyNext()">Next</button>
+        </div>
+        <div class="survey-footer">Report ID: #BJ-COT-8821</div>
+      </div>
+
+      <!-- ==================== REVIEW ==================== -->
+      <div id="review" class="m-screen">
+        <div class="m-header" style="border-bottom:1px solid var(--cream-dark);">
+          <button class="m-header-btn" onclick="navigateTo('survey')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="m-header-title">Review Report</div>
+          <div style="width:36px;"></div>
+        </div>
+        <div class="m-body" style="padding-top:16px;">
+          <div class="review-heading">Review your answers</div>
+          <div class="review-sub">Water Pump #42 &middot; Oct 12</div>
+          <div class="review-cards">
+            <div class="review-card">
+              <div class="review-card-label">Handle Status</div>
+              <div class="review-card-value">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Broken
+              </div>
+              <button class="review-card-edit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+            <div class="review-card">
+              <div class="review-card-label">Water Flow</div>
+              <div class="review-card-value">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                Yes, flows well
+              </div>
+              <button class="review-card-edit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+            <div class="review-card">
+              <div class="review-card-label">Photo Evidence</div>
+              <div class="review-card-photo">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              </div>
+              <button class="review-card-edit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+            <div class="review-card">
+              <div class="review-card-label">Community Notes</div>
+              <div class="review-card-note">"The handle makes a loud screeching noise when used."</div>
+              <button class="review-card-edit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+            <div class="review-card">
+              <div class="review-card-label">GPS Location</div>
+              <div class="review-gps-status">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                Captured
+              </div>
+              <div class="review-gps-acc">Accuracy: 4 meters</div>
+            </div>
+          </div>
+        </div>
+        <div class="review-action">
+          <button class="m-btn-primary" onclick="navigateTo('report-sent')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Send Report
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== HISTORY ==================== -->
+      <div id="history" class="m-screen">
+        <div class="history-header">
+          <div class="history-header-top">
+            <div class="history-avatar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div>
+              <div class="history-user-name">Bonjour, Kofi</div>
+              <div class="history-user-title">Your History</div>
+            </div>
+          </div>
+          <div class="history-online">
+            <div class="history-online-dot"></div>
+            ONLINE
+          </div>
+          <div class="history-stats">
+            <div class="history-stat-card" style="background:rgba(255,255,255,0.18);">
+              <div class="history-stat-val">12</div>
+              <div class="history-stat-label">REPORTS SENT</div>
+            </div>
+            <div class="history-stat-card" style="background:rgba(245,158,11,0.25);">
+              <div class="history-stat-val" style="color:#FBBF24;">2</div>
+              <div class="history-stat-label">PENDING</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-tabs">
+          <button class="history-tab active">All Reports</button>
+          <button class="history-tab">Synced 12</button>
+          <button class="history-tab">Pending 2</button>
+        </div>
+
+        <div class="history-list">
+          <div class="history-date-label">Today</div>
+          <div class="history-item" onclick="navigateTo('review')">
+            <div class="history-item-icon" style="background:#DBEAFE;color:#2563EB;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <div>
+              <div class="history-item-name">Water Pump #42</div>
+              <div class="history-item-meta">10:30 AM &middot; Près de l'école</div>
+            </div>
+            <div class="history-item-status">
+              <div class="history-item-progress"><div class="history-item-progress-bar"></div></div>
+              <div class="history-item-waiting">Waiting for signal...</div>
+            </div>
+          </div>
+          <div class="history-item" onclick="navigateTo('review')">
+            <div class="history-item-icon" style="background:#FEF3C7;color:#D97706;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <div>
+              <div class="history-item-name">Clinic Supply Check</div>
+              <div class="history-item-meta">09:15 AM &middot; Secteur Dantokpa</div>
+            </div>
+            <div class="history-item-status">
+              <div class="history-item-sync" style="color:var(--amber);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="history-date-label">Yesterday</div>
+          <div class="history-item" onclick="navigateTo('review')">
+            <div class="history-item-icon" style="background:var(--green-light);color:var(--green);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <div>
+              <div class="history-item-name">School Sanitation</div>
+              <div class="history-item-meta">Oct 11 &middot; Quartier Zongo</div>
+            </div>
+            <div class="history-item-status">
+              <div class="history-item-sync" style="color:var(--green);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 12 5 16 10 8"/><polyline points="11 12 15 16 22 6"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="history-item" onclick="navigateTo('review')">
+            <div class="history-item-icon" style="background:var(--green-light);color:var(--green);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 12h3m12 0h3M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6l2.1-2.1"/></svg>
+            </div>
+            <div>
+              <div class="history-item-name">Crop Survey</div>
+              <div class="history-item-meta">Oct 11 &middot; Parcelle Bohicon</div>
+            </div>
+            <div class="history-item-status">
+              <div class="history-item-sync" style="color:var(--green);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 12 5 16 10 8"/><polyline points="11 12 15 16 22 6"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="history-date-label">Oct 10</div>
+          <div class="history-item" onclick="navigateTo('review')">
+            <div class="history-item-icon" style="background:#DBEAFE;color:#2563EB;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <div>
+              <div class="history-item-name">Water Pump #12</div>
+              <div class="history-item-meta">Oct 10 &middot; Abomey-Calavi</div>
+            </div>
+            <div class="history-item-status">
+              <div class="history-item-sync" style="color:var(--green);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 12 5 16 10 8"/><polyline points="11 12 15 16 22 6"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-motivation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brown-100)" stroke-width="1.5" style="margin-bottom:4px;display:inline-block;vertical-align:middle;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 7 8 12 12c5-4 5-8 7.5-8a2.5 2.5 0 0 1 0 5H18"/><path d="M12 12l-3.5 7h7L12 12z"/></svg>
+          Great work! You're making a difference.
+        </div>
+
+        <div class="history-bottom-nav">
+          <button class="history-nav-item" onclick="navigateTo('home')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Home
+          </button>
+          <button class="history-fab" onclick="navigateTo('survey')">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button class="history-nav-item active" onclick="navigateTo('history')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            History
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== REPORT SENT ==================== -->
+      <div id="report-sent" class="m-screen">
+        <div class="success-circle">
+          <div class="success-circle-inner">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+        </div>
+        <div class="success-title">Report Sent!</div>
+        <div class="success-sub">Your Water Pump #42 report has been submitted and is being synced.</div>
+        <button class="success-btn" onclick="navigateTo('home')">Back to Home</button>
+      </div>
+
+    </div><!-- phone-screen -->
+  </div><!-- phone-frame -->
+</div>
+
+<!-- ============================================================
+     DASHBOARD VIEW
+     ============================================================ -->
+<div id="dashboard-view" class="view">
+  <div class="dash-layout">
+
+    <!-- Sidebar -->
+    <aside class="dash-sidebar">
+      <div class="dash-sidebar-brand">
+        <div class="dash-sidebar-brand-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        </div>
+        PartiMonitor
+      </div>
+      <!-- Partner org badge -->
+      <div style="margin:0 12px 8px;padding:8px 10px;background:rgba(255,255,255,0.08);border-radius:var(--radius-sm);font-size:11px;color:rgba(255,255,255,0.7);">
+        <div style="font-size:10px;letter-spacing:0.8px;text-transform:uppercase;opacity:0.6;margin-bottom:2px;">Partner</div>
+        <div style="font-weight:700;color:white;">WaterAid Bénin</div>
+      </div>
+      <nav class="dash-nav">
+        <div class="dash-nav-item active" onclick="showDashPage('overview', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </div>
+        <div class="dash-nav-item" onclick="showDashPage('projects', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          My Projects
+        </div>
+        <div class="dash-nav-item" onclick="showDashPage('verification', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Field Review
+          <span class="dash-nav-badge">8</span>
+        </div>
+        <div class="dash-nav-item" onclick="showDashPage('reports', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Project Reports
+        </div>
+        <div class="dash-nav-item" onclick="showDashPage('map', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          Map
+        </div>
+        <div class="dash-nav-item" onclick="showDashPage('quality', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Data Quality
+        </div>
+      </nav>
+      <div class="dash-sidebar-user">
+        <div class="dash-sidebar-avatar">AD</div>
+        <div>
+          <div class="dash-sidebar-uname">Aminata Dossou</div>
+          <div class="dash-sidebar-urole">Partner Officer</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="dash-main">
+      <div class="dash-topbar">
+        <div class="dash-topbar-title" id="dash-page-title">Overview</div>
+        <div class="dash-topbar-spacer"></div>
+        <div class="dash-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Search reports, locations...">
+        </div>
+        <div class="dash-topbar-bell">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div class="dash-topbar-bell-badge"></div>
+        </div>
+        <div class="dash-topbar-user">
+          <div class="dash-topbar-user-avatar">AD</div>
+          Aminata D.
+        </div>
+      </div>
+
+      <div class="dash-content">
+
+        <!-- ==================== OVERVIEW PAGE ==================== -->
+        <div id="dash-overview" class="dash-page active">
+          <!-- Partner workspace banner -->
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--teal-50);border:1px solid var(--teal-light);border-radius:var(--radius-sm);margin-bottom:20px;font-size:13px;color:var(--teal-dark);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span><strong>WaterAid Bénin</strong> Workspace — You only see your projects and their monitoring data.</span>
+          </div>
+          <div class="dash-kpis">
+            <div class="dash-kpi">
+              <div class="dash-kpi-header">
+                <div class="dash-kpi-icon bg-teal-light text-teal">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <span class="dash-kpi-change bg-green-light text-green">Active</span>
+              </div>
+              <div class="dash-kpi-value">3</div>
+              <div class="dash-kpi-label">Active Projects</div>
+            </div>
+            <div class="dash-kpi">
+              <div class="dash-kpi-header">
+                <div class="dash-kpi-icon bg-green-light text-green">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <span class="dash-kpi-change bg-green-light text-green">+12%</span>
+              </div>
+              <div class="dash-kpi-value">248</div>
+              <div class="dash-kpi-label">Monitoring Reports</div>
+            </div>
+            <div class="dash-kpi">
+              <div class="dash-kpi-header">
+                <div class="dash-kpi-icon bg-amber-light text-amber">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <span class="dash-kpi-change bg-amber-light text-amber">-3</span>
+              </div>
+              <div class="dash-kpi-value">38</div>
+              <div class="dash-kpi-label">Pending Review</div>
+            </div>
+            <div class="dash-kpi">
+              <div class="dash-kpi-header">
+                <div class="dash-kpi-icon bg-blue-light text-blue">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <span class="dash-kpi-change bg-green-light text-green">+2%</span>
+              </div>
+              <div class="dash-kpi-value">94%</div>
+              <div class="dash-kpi-label">Monitoring Coverage</div>
+            </div>
+          </div>
+
+          <div class="dash-charts">
+            <div class="dash-chart-card">
+              <div class="dash-chart-title">Reports per Week</div>
+              <div class="dash-chart-wrap"><canvas id="chart-timeline"></canvas></div>
+            </div>
+            <div class="dash-chart-card">
+              <div class="dash-chart-title">By Status</div>
+              <div class="dash-chart-wrap"><canvas id="chart-status"></canvas></div>
+            </div>
+          </div>
+
+          <div class="dash-table-card">
+            <div class="dash-table-header">
+              <div class="dash-table-title">Recent Reports — My Projects</div>
+              <button class="dash-table-action" onclick="showDashPage('reports', document.querySelectorAll('.dash-nav-item')[3])">View All</button>
+            </div>
+            <table class="dash-table">
+              <thead><tr>
+                <th>ID</th><th>Project</th><th>Admin Level</th><th>Village</th><th>Date</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                <tr><td>#WA-8821</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Ganvié</td><td>Oct 12</td><td><span class="dash-badge dash-badge-pending">Pending</span></td></tr>
+                <tr><td>#WA-8820</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Totchédji</td><td>Oct 12</td><td><span class="dash-badge dash-badge-new">New</span></td></tr>
+                <tr><td>#WA-8819</td><td>Distribution Network</td><td>Commune Sô-Ava</td><td>Zoungamè</td><td>Oct 11</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8818</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Ganvié</td><td>Oct 11</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8817</td><td>Distribution Network</td><td>Commune Sô-Ava</td><td>Houedo-Agame</td><td>Oct 10</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== MY PROJECTS PAGE ==================== -->
+        <div id="dash-projects" class="dash-page">
+          <!-- Toolbar -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <div style="font-size:14px;color:var(--brown-500);">3 projects · WaterAid Bénin</div>
+            <button class="reports-export" onclick="void(0)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              New Project
+            </button>
+          </div>
+
+          <!-- Project cards -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px;">
+
+            <!-- Project card 1 -->
+            <div style="background:var(--white);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-sm);border-left:4px solid #2563EB;">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+                <div>
+                  <div style="font-size:16px;font-weight:700;">Safe Water Ganvié</div>
+                  <div style="font-size:12px;color:var(--brown-500);margin-top:2px;">ID: WA-PRJ-001 · Active</div>
+                </div>
+                <span class="dash-badge dash-badge-verified" style="flex-shrink:0;">Active</span>
+              </div>
+              <!-- Admin level tags -->
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+                <span style="padding:3px 8px;background:#DBEAFE;color:#1E40AF;border-radius:99px;font-size:11px;font-weight:600;">Dept. Littoral</span>
+                <span style="padding:3px 8px;background:#DBEAFE;color:#1E40AF;border-radius:99px;font-size:11px;font-weight:600;">Comm. Sô-Ava</span>
+                <span style="padding:3px 8px;background:#DBEAFE;color:#1E40AF;border-radius:99px;font-size:11px;font-weight:600;">Arrond. Ganvié</span>
+                <span style="padding:3px 8px;background:#EDE9FE;color:#5B21B6;border-radius:99px;font-size:11px;font-weight:600;">Village Ganvié</span>
+                <span style="padding:3px 8px;background:#EDE9FE;color:#5B21B6;border-radius:99px;font-size:11px;font-weight:600;">Village Totchédji</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--teal);">142</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Reports</div>
+                </div>
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--green);">89%</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Coverage</div>
+                </div>
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--amber);">18</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Pending</div>
+                </div>
+              </div>
+              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;">View Reports</button>
+            </div>
+
+            <!-- Project card 2 -->
+            <div style="background:var(--white);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-sm);border-left:4px solid #16A34A;">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+                <div>
+                  <div style="font-size:16px;font-weight:700;">Distribution Network Sô-Ava</div>
+                  <div style="font-size:12px;color:var(--brown-500);margin-top:2px;">ID: WA-PRJ-002 · Active</div>
+                </div>
+                <span class="dash-badge dash-badge-verified" style="flex-shrink:0;">Active</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+                <span style="padding:3px 8px;background:#DBEAFE;color:#1E40AF;border-radius:99px;font-size:11px;font-weight:600;">Dept. Littoral</span>
+                <span style="padding:3px 8px;background:#DBEAFE;color:#1E40AF;border-radius:99px;font-size:11px;font-weight:600;">Comm. Sô-Ava</span>
+                <span style="padding:3px 8px;background:#EDE9FE;color:#5B21B6;border-radius:99px;font-size:11px;font-weight:600;">Village Zoungamè</span>
+                <span style="padding:3px 8px;background:#EDE9FE;color:#5B21B6;border-radius:99px;font-size:11px;font-weight:600;">Village Houedo-Agame</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--teal);">84</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Reports</div>
+                </div>
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--green);">97%</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Coverage</div>
+                </div>
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--amber);">14</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Pending</div>
+                </div>
+              </div>
+              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;">View Reports</button>
+            </div>
+
+            <!-- Project card 3 -->
+            <div style="background:var(--white);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-sm);border-left:4px solid var(--amber);">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+                <div>
+                  <div style="font-size:16px;font-weight:700;">School Hygiene Cotonou</div>
+                  <div style="font-size:12px;color:var(--brown-500);margin-top:2px;">ID: WA-PRJ-003 · Planning</div>
+                </div>
+                <span class="dash-badge dash-badge-pending" style="flex-shrink:0;">Planning</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+                <span style="padding:3px 8px;background:#DBEAFE;color:#1E40AF;border-radius:99px;font-size:11px;font-weight:600;">Dept. Littoral</span>
+                <span style="padding:3px 8px;background:#DBEAFE;color:#1E40AF;border-radius:99px;font-size:11px;font-weight:600;">Comm. Cotonou</span>
+                <span style="padding:3px 8px;background:#EDE9FE;color:#5B21B6;border-radius:99px;font-size:11px;font-weight:600;">Arrond. Sainte-Rita</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--brown-300);">22</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Reports</div>
+                </div>
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--amber);">41%</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Coverage</div>
+                </div>
+                <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+                  <div style="font-size:20px;font-weight:700;color:var(--amber);">6</div>
+                  <div style="font-size:10px;color:var(--brown-500);">Pending</div>
+                </div>
+              </div>
+              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;">View Reports</button>
+            </div>
+
+          </div><!-- end project cards grid -->
+
+          <!-- How admin levels work info box -->
+          <div style="background:var(--cream);border-radius:var(--radius-md);padding:16px 20px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">How do administrative levels work?</div>
+            <div style="font-size:12px;color:var(--brown-500);line-height:1.7;">
+              By linking your project to administrative levels (Department → Commune → Arrondissement → Village), the corresponding village committee members will see your project available for monitoring in the mobile app. Field reports they submit are automatically linked to your project.
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VERIFICATION PAGE ==================== -->
+        <div id="dash-verification" class="dash-page">
+          <div class="verif-stats">
+            <div class="verif-stat">
+              <div class="verif-stat-val text-amber">38</div>
+              <div class="verif-stat-label">In Queue</div>
+            </div>
+            <div class="verif-stat">
+              <div class="verif-stat-val text-teal">2.4h</div>
+              <div class="verif-stat-label">Avg. Time to Verify</div>
+            </div>
+            <div class="verif-stat">
+              <div class="verif-stat-val text-green">14</div>
+              <div class="verif-stat-label">Verified Today</div>
+            </div>
+          </div>
+
+          <div class="verif-filters">
+            <button class="verif-filter active">All</button>
+            <button class="verif-filter">New</button>
+            <button class="verif-filter">Needs Review</button>
+            <button class="verif-filter">Flagged</button>
+          </div>
+
+          <div class="dash-table-card">
+            <table class="dash-table" id="verif-table">
+              <thead><tr>
+                <th>ID</th><th>Type</th><th>Location</th><th>Reporter</th><th>Submitted</th><th>Status</th><th>Action</th>
+              </tr></thead>
+              <tbody>
+                <tr onclick="showVerifDetail(this)" style="cursor:pointer;">
+                  <td>#BJ-COT-8821</td><td>Water Pump</td><td>Village de Ganvié</td><td>Kofi A.</td><td>Oct 12, 10:30</td>
+                  <td><span class="dash-badge dash-badge-new">New</span></td>
+                  <td><button style="color:var(--teal);font-weight:600;font-size:12px;">Review</button></td>
+                </tr>
+                <tr onclick="showVerifDetail(this)" style="cursor:pointer;">
+                  <td>#BJ-COT-8820</td><td>Clinic Supply</td><td>Secteur Dantokpa</td><td>Adjoa M.</td><td>Oct 12, 09:15</td>
+                  <td><span class="dash-badge dash-badge-pending">Pending</span></td>
+                  <td><button style="color:var(--teal);font-weight:600;font-size:12px;">Review</button></td>
+                </tr>
+                <tr onclick="showVerifDetail(this)" style="cursor:pointer;">
+                  <td>#BJ-COT-8816</td><td>Water Quality</td><td>Ganvié Sud</td><td>Sèna W.</td><td>Oct 11, 16:42</td>
+                  <td><span class="dash-badge dash-badge-flagged">Flagged</span></td>
+                  <td><button style="color:var(--teal);font-weight:600;font-size:12px;">Review</button></td>
+                </tr>
+                <tr onclick="showVerifDetail(this)" style="cursor:pointer;">
+                  <td>#BJ-COT-8815</td><td>Sanitation</td><td>Quartier Tokpa</td><td>Félicien O.</td><td>Oct 11, 14:20</td>
+                  <td><span class="dash-badge dash-badge-new">New</span></td>
+                  <td><button style="color:var(--teal);font-weight:600;font-size:12px;">Review</button></td>
+                </tr>
+                <tr onclick="showVerifDetail(this)" style="cursor:pointer;">
+                  <td>#BJ-COT-8814</td><td>Harvest</td><td>Collines Dassa</td><td>Janvier K.</td><td>Oct 11, 11:05</td>
+                  <td><span class="dash-badge dash-badge-pending">Pending</span></td>
+                  <td><button style="color:var(--teal);font-weight:600;font-size:12px;">Review</button></td>
+                </tr>
+                <tr onclick="showVerifDetail(this)" style="cursor:pointer;">
+                  <td>#BJ-COT-8813</td><td>Water Pump</td><td>Ouidah</td><td>Akuavi L.</td><td>Oct 11, 09:30</td>
+                  <td><span class="dash-badge dash-badge-new">New</span></td>
+                  <td><button style="color:var(--teal);font-weight:600;font-size:12px;">Review</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="verif-detail-panel" id="verif-detail">
+            <div class="verif-detail-header">
+              <div>
+                <div class="verif-detail-title">Water Pump — Broken Handle</div>
+                <div class="verif-detail-id">#BJ-COT-8821 &middot; Submitted Oct 12, 10:30 AM</div>
+              </div>
+              <button class="verif-detail-close" onclick="hideVerifDetail()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="verif-detail-grid">
+              <div class="verif-detail-field"><label>Reporter</label><span>Kofi A.</span></div>
+              <div class="verif-detail-field"><label>Location</label><span>Village de Ganvié (6.467, 2.417)</span></div>
+              <div class="verif-detail-field"><label>Handle Status</label><span style="color:var(--red);font-weight:700;">Broken</span></div>
+              <div class="verif-detail-field"><label>Water Flow</label><span style="color:var(--green);font-weight:700;">Yes, flows well</span></div>
+              <div class="verif-detail-field"><label>GPS Accuracy</label><span>4 meters</span></div>
+              <div class="verif-detail-field"><label>Device</label><span>Samsung Galaxy A14</span></div>
+            </div>
+            <div class="verif-detail-evidence">
+              <div class="verif-detail-evidence-title">Evidence</div>
+              <div class="verif-detail-photo">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              </div>
+              <div class="verif-detail-notes">"The handle makes a loud screeching noise when used."</div>
+            </div>
+            <div class="verif-actions">
+              <button class="verif-action-btn verif-btn-approve" onclick="hideVerifDetail()">Verify</button>
+              <button class="verif-action-btn verif-btn-flag" onclick="hideVerifDetail()">Flag</button>
+              <button class="verif-action-btn verif-btn-reject" onclick="hideVerifDetail()">Reject</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== REPORTS PAGE ==================== -->
+        <div id="dash-reports" class="dash-page">
+          <!-- Partner isolation note -->
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--cream);border-radius:var(--radius-sm);margin-bottom:14px;font-size:12px;color:var(--brown-500);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            Only showing field reports for <strong>WaterAid Bénin</strong> projects.
+          </div>
+          <div class="reports-toolbar">
+            <div class="verif-filters">
+              <button class="verif-filter active">All Projects</button>
+              <button class="verif-filter">Safe Water Ganvié</button>
+              <button class="verif-filter">Distribution Network</button>
+              <button class="verif-filter">School Hygiene</button>
+            </div>
+            <button class="reports-export">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+          </div>
+          <div class="dash-table-card">
+            <table class="dash-table">
+              <thead><tr>
+                <th>ID</th><th>Project</th><th>Admin Level</th><th>Village</th><th>Committee</th><th>Date</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                <tr><td>#WA-8821</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Ganvié</td><td>Kofi A.</td><td>Oct 12</td><td><span class="dash-badge dash-badge-pending">Pending</span></td></tr>
+                <tr><td>#WA-8820</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Totchédji</td><td>Adjoa M.</td><td>Oct 12</td><td><span class="dash-badge dash-badge-new">New</span></td></tr>
+                <tr><td>#WA-8819</td><td>Distribution Network</td><td>Comm. Sô-Ava</td><td>Zoungamè</td><td>Kofi A.</td><td>Oct 11</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8818</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Ganvié</td><td>Codjo N.</td><td>Oct 11</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8817</td><td>Distribution Network</td><td>Comm. Sô-Ava</td><td>Houedo-Agame</td><td>Kofi A.</td><td>Oct 10</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8816</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Ganvié</td><td>Sèna W.</td><td>Oct 10</td><td><span class="dash-badge dash-badge-flagged">Flagged</span></td></tr>
+                <tr><td>#WA-8815</td><td>Distribution Network</td><td>Comm. Sô-Ava</td><td>Zoungamè</td><td>Félicien O.</td><td>Oct 10</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8814</td><td>School Hygiene</td><td>Arrond. Sainte-Rita</td><td>Cotonou 4</td><td>Janvier K.</td><td>Oct 9</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8813</td><td>Safe Water Ganvié</td><td>Arrond. Ganvié</td><td>Totchédji</td><td>Akuavi L.</td><td>Oct 9</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+                <tr><td>#WA-8812</td><td>School Hygiene</td><td>Arrond. Sainte-Rita</td><td>Cotonou 4</td><td>Fifamè A.</td><td>Oct 9</td><td><span class="dash-badge dash-badge-verified">Verified</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ==================== MAP PAGE ==================== -->
+        <div id="dash-map" class="dash-page">
+          <div class="dash-map-container">
+            <div class="dash-map-main">
+              <div id="dash-leaflet-map"></div>
+            </div>
+            <div class="dash-map-sidebar">
+              <div class="dash-map-sidebar-title">Reported Locations</div>
+              <div class="dash-map-list-item">
+                <div class="dash-map-list-icon bg-blue-light text-blue">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </div>
+                <div><div class="dash-map-list-name">Water Pump #42</div><div class="dash-map-list-loc">Village de Ganvié</div></div>
+              </div>
+              <div class="dash-map-list-item">
+                <div class="dash-map-list-icon bg-amber-light text-amber">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </div>
+                <div><div class="dash-map-list-name">Clinic Supply</div><div class="dash-map-list-loc">Secteur Dantokpa</div></div>
+              </div>
+              <div class="dash-map-list-item">
+                <div class="dash-map-list-icon bg-green-light text-green">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                </div>
+                <div><div class="dash-map-list-name">School Sanitation</div><div class="dash-map-list-loc">Quartier Zongo</div></div>
+              </div>
+              <div class="dash-map-list-item">
+                <div class="dash-map-list-icon bg-green-light text-green">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 12h3m12 0h3"/></svg>
+                </div>
+                <div><div class="dash-map-list-name">Crop Survey</div><div class="dash-map-list-loc">Parcelle Bohicon</div></div>
+              </div>
+              <div class="dash-map-list-item">
+                <div class="dash-map-list-icon bg-blue-light text-blue">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </div>
+                <div><div class="dash-map-list-name">Water Pump #12</div><div class="dash-map-list-loc">Abomey-Calavi</div></div>
+              </div>
+              <div class="dash-map-list-item">
+                <div class="dash-map-list-icon bg-red-light text-red">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </div>
+                <div><div class="dash-map-list-name">Water Quality</div><div class="dash-map-list-loc">Ganvié Sud</div></div>
+              </div>
+              <div class="dash-map-list-item">
+                <div class="dash-map-list-icon bg-purple-light text-purple">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </div>
+                <div><div class="dash-map-list-name">Édu Bénin</div><div class="dash-map-list-loc">Department of Atacora</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== DATA QUALITY PAGE ==================== -->
+        <div id="dash-quality" class="dash-page">
+          <div class="dash-kpis" style="grid-template-columns:repeat(3,1fr);">
+            <div class="dash-kpi">
+              <div class="dash-kpi-header">
+                <div class="dash-kpi-icon bg-green-light text-green">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+              </div>
+              <div class="dash-kpi-value">94%</div>
+              <div class="dash-kpi-label">Completeness</div>
+            </div>
+            <div class="dash-kpi">
+              <div class="dash-kpi-header">
+                <div class="dash-kpi-icon bg-amber-light text-amber">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+              </div>
+              <div class="dash-kpi-value">87%</div>
+              <div class="dash-kpi-label">Timeliness</div>
+            </div>
+            <div class="dash-kpi">
+              <div class="dash-kpi-header">
+                <div class="dash-kpi-icon bg-red-light text-red">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+              </div>
+              <div class="dash-kpi-value">3</div>
+              <div class="dash-kpi-label">Validation Errors</div>
+            </div>
+          </div>
+
+          <div class="dash-charts" style="grid-template-columns:1fr 1fr;">
+            <div class="dash-chart-card">
+              <div class="dash-chart-title">Completeness by Program</div>
+              <div class="dash-chart-wrap"><canvas id="chart-completeness"></canvas></div>
+            </div>
+            <div class="dash-chart-card">
+              <div class="dash-chart-title">Duplicate Detection</div>
+              <div class="dash-chart-wrap"><canvas id="chart-duplicates"></canvas></div>
+            </div>
+          </div>
+
+          <div class="dash-table-card">
+            <div class="dash-table-header">
+              <div class="dash-table-title">Validation Issues</div>
+            </div>
+            <table class="dash-table">
+              <thead><tr><th>Report ID</th><th>Issue</th><th>Field</th><th>Severity</th><th>Reporter</th></tr></thead>
+              <tbody>
+                <tr><td>#BJ-COT-8816</td><td>GPS out of expected range</td><td>Location</td><td><span class="dash-badge dash-badge-flagged">High</span></td><td>Sèna W.</td></tr>
+                <tr><td>#BJ-COT-8810</td><td>Missing required photo</td><td>Photo Evidence</td><td><span class="dash-badge dash-badge-pending">Medium</span></td><td>Codjo N.</td></tr>
+                <tr><td>#BJ-COT-8807</td><td>Duplicate submission detected</td><td>—</td><td><span class="dash-badge dash-badge-new">Low</span></td><td>Adjoa M.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- dash-content -->
+    </div><!-- dash-main -->
+  </div><!-- dash-layout -->
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+/* ==================== NAVIGATION ==================== */
+let currentScreen = 'welcome';
+const screenHistory = ['welcome'];
+
+function navigateTo(id) {
+  if (id === currentScreen) return;
+  const prev = document.getElementById(currentScreen);
+  const next = document.getElementById(id);
+  if (!prev || !next) return;
+  prev.classList.remove('active');
+  prev.classList.add('exit-left');
+  setTimeout(() => prev.classList.remove('exit-left'), 350);
+  next.classList.add('active');
+  currentScreen = id;
+  screenHistory.push(id);
+  if (id === 'survey') { surveyStep = 0; renderSurvey(); }
+  if (id === 'visit-detail') setTimeout(initVisitMap, 100);
+}
+
+function switchView(view) {
+  document.querySelectorAll('.proto-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  if (view === 'mobile') {
+    document.getElementById('mobile-view').classList.add('active');
+    document.querySelectorAll('.proto-tab')[0].classList.add('active');
+  } else {
+    document.getElementById('dashboard-view').classList.add('active');
+    document.querySelectorAll('.proto-tab')[1].classList.add('active');
+    setTimeout(initDashboard, 150);
+  }
+}
+
+function showDashPage(id, el) {
+  document.querySelectorAll('.dash-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.dash-nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('dash-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+
+  const titles = { overview: 'Overview', projects: 'My Projects', verification: 'Field Review', reports: 'Project Reports', map: 'Map', quality: 'Data Quality' };
+  document.getElementById('dash-page-title').textContent = titles[id] || 'Overview';
+
+  if (id === 'overview') setTimeout(initDashboard, 200);
+  if (id === 'map') setTimeout(initDashMap, 200);
+  if (id === 'quality') setTimeout(initQualityCharts, 200);
+}
+
+/* ==================== SURVEY ==================== */
+const surveyQuestions = [
+  {
+    question: 'Does water flow when the handle is pumped?',
+    instruction: 'Pump the handle 5-10 times and observe.',
+    iconColor: '#0D9488',
+    options: [
+      { label: 'YES', desc: 'Water flows clearly', color: '#16A34A', bg: '#DCFCE7', icon: 'thumbsUp' },
+      { label: 'NO', desc: 'No water or very little', color: '#DC2626', bg: '#FEE2E2', icon: 'thumbsDown' }
+    ]
+  },
+  {
+    question: 'Is the pump handle broken?',
+    instruction: 'Look closely at the metal lever.',
+    iconColor: '#0D9488',
+    options: [
+      { label: 'YES', desc: 'It is broken', color: '#16A34A', bg: '#DCFCE7', icon: 'thumbsUp' },
+      { label: 'NO', desc: 'It works fine', color: '#DC2626', bg: '#FEE2E2', icon: 'thumbsDown' }
+    ]
+  },
+  {
+    question: 'Are there visible leaks or rust?',
+    instruction: 'Check the base, pipes, and joints.',
+    iconColor: '#0D9488',
+    options: [
+      { label: 'YES', desc: 'I see leaks or rust', color: '#16A34A', bg: '#DCFCE7', icon: 'thumbsUp' },
+      { label: 'NO', desc: 'Looks clean', color: '#DC2626', bg: '#FEE2E2', icon: 'thumbsDown' }
+    ]
+  }
+];
+let surveyStep = 0;
+let surveyAnswers = [null, null, null];
+
+function renderSurvey() {
+  const q = surveyQuestions[surveyStep];
+  document.getElementById('survey-counter').textContent = `QUESTION ${surveyStep + 1} OF ${surveyQuestions.length}`;
+
+  const segs = document.querySelectorAll('.survey-progress-seg');
+  segs.forEach((s, i) => {
+    s.classList.remove('done', 'current');
+    if (i < surveyStep) s.classList.add('done');
+    else if (i === surveyStep) s.classList.add('current');
+  });
+
+  const iconSvg = `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+  const badgeSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`;
+
+  const thumbsUpSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>`;
+  const thumbsDownSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>`;
+
+  let html = `
+    <div class="survey-illustration">
+      <div class="survey-illustration-inner">${iconSvg}</div>
+      <div class="survey-illustration-badge">${badgeSvg}</div>
+    </div>
+    <div class="survey-question">${q.question}</div>
+    <div class="survey-instruction">${q.instruction}</div>
+    <div class="survey-options">
+  `;
+  q.options.forEach((opt, i) => {
+    const selected = surveyAnswers[surveyStep] === i ? ' selected' : '';
+    const iconHtml = opt.icon === 'thumbsUp' ? thumbsUpSvg : thumbsDownSvg;
+    html += `
+      <div class="survey-option${selected}" onclick="selectAnswer(${i})">
+        <div class="survey-option-icon" style="background:${opt.bg};color:${opt.color};">${iconHtml}</div>
+        <div>
+          <div class="survey-option-label">${opt.label}</div>
+          <div class="survey-option-desc">${opt.desc}</div>
+        </div>
+        <div class="survey-option-radio"></div>
+      </div>
+    `;
+  });
+  html += '</div>';
+  document.getElementById('survey-body').innerHTML = html;
+
+  document.getElementById('survey-back').style.display = surveyStep > 0 ? '' : 'none';
+  const nextBtn = document.getElementById('survey-next');
+  if (surveyStep === surveyQuestions.length - 1) {
+    nextBtn.textContent = 'Review';
+  } else {
+    nextBtn.textContent = 'Next';
+  }
+}
+
+function selectAnswer(idx) {
+  surveyAnswers[surveyStep] = idx;
+  document.querySelectorAll('.survey-option').forEach((el, i) => {
+    el.classList.toggle('selected', i === idx);
+  });
+}
+
+function surveyNext() {
+  if (surveyStep < surveyQuestions.length - 1) {
+    surveyStep++;
+    renderSurvey();
+  } else {
+    navigateTo('review');
+  }
+}
+function surveyPrev() {
+  if (surveyStep > 0) { surveyStep--; renderSurvey(); }
+}
+
+/* ==================== VISIT MAP ==================== */
+let visitMapInstance = null;
+function initVisitMap() {
+  if (visitMapInstance) { visitMapInstance.invalidateSize(); return; }
+  const el = document.getElementById('visit-map');
+  if (!el || el.offsetWidth === 0) return;
+  try {
+    visitMapInstance = L.map(el, { zoomControl: false, attributionControl: false }).setView([6.42, 2.39], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(visitMapInstance);
+    const marker = L.marker([6.42, 2.39]).addTo(visitMapInstance);
+    marker.bindPopup('<strong>Water Pump #42</strong><br>200m away').openPopup();
+  } catch(e) {}
+}
+
+/* ==================== DASHBOARD ==================== */
+let dashChartLine = null;
+let dashChartDoughnut = null;
+let dashMapInit = false;
+let qualChartBar = null;
+let qualChartDup = null;
+
+function resetCanvas(id) {
+  const old = document.getElementById(id);
+  if (!old) return null;
+  const wrap = old.parentElement;
+  const nw = document.createElement('canvas');
+  nw.id = id;
+  wrap.replaceChild(nw, old);
+  return nw;
+}
+
+function initDashboard() {
+  const ctxLine = resetCanvas('chart-timeline');
+  if (ctxLine) {
+    if (dashChartLine) { dashChartLine.destroy(); dashChartLine = null; }
+    dashChartLine = new Chart(ctxLine, {
+      type: 'line',
+      data: {
+        labels: ['Oct 1','Oct 3','Oct 5','Oct 7','Oct 9','Oct 11','Oct 12'],
+        datasets: [{
+          label: 'Reports',
+          data: [8, 12, 9, 15, 22, 18, 24],
+          borderColor: '#0D9488',
+          backgroundColor: 'rgba(13,148,136,0.08)',
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#0D9488',
+          pointRadius: 4,
+          borderWidth: 2.5
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#F5F0EB' }, ticks: { font: { family: 'DM Sans' } } },
+          x: { grid: { display: false }, ticks: { font: { family: 'DM Sans' } } }
+        }
+      }
+    });
+  }
+
+  const ctxDoughnut = resetCanvas('chart-status');
+  if (ctxDoughnut) {
+    if (dashChartDoughnut) { dashChartDoughnut.destroy(); dashChartDoughnut = null; }
+    dashChartDoughnut = new Chart(ctxDoughnut, {
+      type: 'doughnut',
+      data: {
+        labels: ['Verified', 'Pending', 'New', 'Flagged'],
+        datasets: [{
+          data: [196, 24, 14, 14],
+          backgroundColor: ['#16A34A', '#F59E0B', '#0D9488', '#DC2626'],
+          borderWidth: 0,
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle', font: { family: 'DM Sans', size: 12 } } }
+        }
+      }
+    });
+  }
+}
+
+function initDashMap() {
+  if (dashMapInit) return;
+  dashMapInit = true;
+  const el = document.getElementById('dash-leaflet-map');
+  if (!el) return;
+  try {
+    const map = L.map(el).setView([6.40, 2.39], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
+    const locations = [
+      { lat: 6.42, lng: 2.39, name: 'Water Pump #42', status: 'pending' },
+      { lat: 6.37, lng: 2.43, name: 'Clinic Supply', status: 'new' },
+      { lat: 6.45, lng: 2.36, name: 'School Sanitation', status: 'verified' },
+      { lat: 6.34, lng: 2.45, name: 'Crop Survey', status: 'verified' },
+      { lat: 6.50, lng: 2.34, name: 'Water Pump #12', status: 'verified' },
+      { lat: 6.30, lng: 2.38, name: 'Water Quality', status: 'flagged' },
+      { lat: 6.47, lng: 2.48, name: 'Édu Bénin', status: 'verified' }
+    ];
+    const colors = { pending: '#F59E0B', new: '#0D9488', verified: '#16A34A', flagged: '#DC2626' };
+    locations.forEach(loc => {
+      L.circleMarker([loc.lat, loc.lng], {
+        radius: 8, fillColor: colors[loc.status], color: '#fff',
+        weight: 2, fillOpacity: 0.9
+      }).addTo(map).bindPopup(`<strong>${loc.name}</strong><br>Status: ${loc.status}`);
+    });
+  } catch(e) {}
+}
+
+function initQualityCharts() {
+  const ctxBar = resetCanvas('chart-completeness');
+  if (ctxBar) {
+    if (qualChartBar) { qualChartBar.destroy(); qualChartBar = null; }
+    qualChartBar = new Chart(ctxBar, {
+      type: 'bar',
+      data: {
+        labels: ['Safe Water', 'Harvest', 'Health', 'Education'],
+        datasets: [{
+          label: 'Completeness %',
+          data: [96, 91, 88, 97],
+          backgroundColor: ['#0D9488', '#16A34A', '#F59E0B', '#7C3AED'],
+          borderRadius: 8, barThickness: 36
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, max: 100, grid: { color: '#F5F0EB' }, ticks: { callback: v => v + '%', font: { family: 'DM Sans' } } },
+          x: { grid: { display: false }, ticks: { font: { family: 'DM Sans' } } }
+        }
+      }
+    });
+  }
+
+  const ctxDup = resetCanvas('chart-duplicates');
+  if (ctxDup) {
+    if (qualChartDup) { qualChartDup.destroy(); qualChartDup = null; }
+    qualChartDup = new Chart(ctxDup, {
+      type: 'line',
+      data: {
+        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+        datasets: [{
+          label: 'Duplicates',
+          data: [5, 3, 4, 1],
+          borderColor: '#DC2626',
+          backgroundColor: 'rgba(220,38,38,0.08)',
+          fill: true, tension: 0.4,
+          pointBackgroundColor: '#DC2626',
+          pointRadius: 4, borderWidth: 2.5
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#F5F0EB' }, ticks: { font: { family: 'DM Sans' } } },
+          x: { grid: { display: false }, ticks: { font: { family: 'DM Sans' } } }
+        }
+      }
+    });
+  }
+}
+
+/* ==================== VERIFICATION DETAIL ==================== */
+function showVerifDetail(row) {
+  document.getElementById('verif-detail').classList.add('visible');
+  if (row) {
+    const cells = row.querySelectorAll('td');
+    const title = cells[1].textContent + ' — ' + cells[2].textContent;
+    const detailTitle = document.querySelector('.verif-detail-title');
+    const detailId = document.querySelector('.verif-detail-id');
+    if (detailTitle) detailTitle.textContent = title;
+    if (detailId) detailId.textContent = cells[0].textContent + ' · Submitted ' + cells[4].textContent;
+  }
+}
+function hideVerifDetail() {
+  document.getElementById('verif-detail').classList.remove('visible');
+}
+
+/* ==================== FILTER TABS ==================== */
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('history-tab')) {
+    e.target.parentElement.querySelectorAll('.history-tab').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+  }
+  if (e.target.classList.contains('verif-filter')) {
+    e.target.parentElement.querySelectorAll('.verif-filter').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+  }
+});
+
+/* ==================== INIT ==================== */
+document.addEventListener('DOMContentLoaded', function() {
+  renderSurvey();
+});
+</script>
+</body>
+</html>
