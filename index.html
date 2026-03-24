@@ -967,6 +967,306 @@ table.dash-table { width: 100%; border-collapse: collapse; }
 .bg-purple-light { background: #EDE9FE; }
 .text-blue { color: #2563EB; }
 .text-purple { color: #7C3AED; }
+
+/* ============================================================
+   PROJECT DETAIL PAGE
+   ============================================================ */
+#dash-project-detail { display: none; }
+#dash-project-detail.active { display: block; }
+
+.proj-detail-hero {
+  background: linear-gradient(135deg, var(--teal) 0%, var(--teal-darker) 100%);
+  border-radius: var(--radius-lg); padding: 24px; color: white; margin-bottom: 20px;
+  position: relative; overflow: hidden;
+}
+.proj-detail-hero::after {
+  content: ''; position: absolute; top: -40px; right: -30px;
+  width: 160px; height: 160px; border-radius: 50%;
+  background: rgba(255,255,255,0.07); pointer-events: none;
+}
+.proj-detail-back {
+  display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+  color: rgba(255,255,255,0.8); margin-bottom: 14px; cursor: pointer;
+  border: none; background: none; font-family: inherit; padding: 0;
+  transition: color 0.2s;
+}
+.proj-detail-back:hover { color: white; }
+.proj-detail-name { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.proj-detail-meta { font-size: 13px; opacity: 0.75; }
+.proj-detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.proj-detail-tag {
+  padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.18); color: white;
+}
+
+.proj-stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;
+}
+.proj-stat-card {
+  background: white; border-radius: var(--radius-md); padding: 18px;
+  box-shadow: var(--shadow-sm); text-align: center;
+}
+.proj-stat-val { font-size: 28px; font-weight: 700; }
+.proj-stat-label { font-size: 11px; color: var(--brown-500); margin-top: 3px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.proj-stat-delta { font-size: 11px; font-weight: 600; margin-top: 4px; }
+.delta-up { color: var(--green); }
+.delta-down { color: var(--red); }
+
+.proj-charts-row {
+  display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px;
+}
+.proj-chart-card {
+  background: white; border-radius: var(--radius-md); padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.proj-chart-title { font-size: 14px; font-weight: 700; margin-bottom: 16px; color: var(--brown-700); }
+.proj-chart-wrap { height: 180px; position: relative; }
+
+.proj-subprojects-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+}
+.proj-subprojects-title { font-size: 16px; font-weight: 700; }
+.proj-add-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: var(--radius-full);
+  background: var(--teal); color: white; font-size: 13px; font-weight: 600;
+  border: none; cursor: pointer; font-family: inherit;
+  transition: background 0.2s, transform 0.15s;
+}
+.proj-add-btn:hover { background: var(--teal-dark); }
+.proj-add-btn:active { transform: scale(0.97); }
+
+.subproject-card {
+  background: white; border-radius: var(--radius-md); padding: 16px 20px;
+  box-shadow: var(--shadow-sm); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 16px;
+  border-left: 4px solid var(--teal);
+  cursor: pointer; transition: box-shadow 0.2s, transform 0.15s;
+}
+.subproject-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.subproject-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.subproject-info { flex: 1; }
+.subproject-name { font-size: 14px; font-weight: 700; }
+.subproject-meta { font-size: 12px; color: var(--brown-500); margin-top: 2px; }
+.subproject-stats { display: flex; gap: 16px; flex-shrink: 0; }
+.subproject-stat { text-align: center; }
+.subproject-stat-val { font-size: 16px; font-weight: 700; }
+.subproject-stat-label { font-size: 10px; color: var(--brown-500); }
+.subproject-empty {
+  text-align: center; padding: 40px; color: var(--brown-300);
+  background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+  border: 2px dashed var(--cream-dark);
+}
+.subproject-empty-icon { font-size: 32px; margin-bottom: 10px; }
+.subproject-empty-text { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.subproject-empty-sub { font-size: 13px; }
+
+/* ============================================================
+   GEO SELECTOR (Hierarchical admin-level picker)
+   ============================================================ */
+.geo-selector { position: relative; }
+.geo-trigger {
+  min-height: 40px; border: 1.5px solid var(--cream-dark); border-radius: var(--radius-sm);
+  background: white; padding: 6px 10px; cursor: pointer;
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+  font-size: 13px; transition: border-color 0.2s;
+}
+.geo-trigger:hover { border-color: var(--brown-300); }
+.geo-trigger.open { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.10); }
+.geo-placeholder { color: var(--brown-300); pointer-events: none; }
+.geo-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--cream); border: 1px solid var(--cream-dark);
+  border-radius: 99px; padding: 2px 8px 2px 9px;
+  font-size: 12px; font-weight: 600; color: var(--brown-700);
+}
+.geo-tag-x {
+  background: none; border: none; cursor: pointer; padding: 0; margin-left: 1px;
+  color: var(--brown-300); font-size: 15px; line-height: 1;
+  display: flex; align-items: center; transition: color 0.15s;
+}
+.geo-tag-x:hover { color: var(--red); }
+.geo-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 300;
+  background: white; border: 1.5px solid var(--cream-dark);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  max-height: 320px; display: none;
+  flex-direction: column;
+}
+.geo-dropdown.open { display: flex; }
+.geo-search-wrap {
+  padding: 8px 10px; border-bottom: 1px solid var(--cream-dark);
+  position: sticky; top: 0; background: white; z-index: 1;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  display: flex; align-items: center; gap: 8px;
+}
+.geo-search-icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--brown-300); }
+.geo-search-input {
+  width: 100%; border: none; outline: none; font-family: inherit;
+  font-size: 13px; color: var(--brown-900); background: transparent;
+  padding: 4px 0;
+}
+.geo-search-input::placeholder { color: var(--brown-300); }
+.geo-search-clear {
+  width: 20px; height: 20px; border-radius: 50%; border: none;
+  background: var(--cream-dark); cursor: pointer; display: none;
+  align-items: center; justify-content: center; padding: 0; flex-shrink: 0;
+  color: var(--brown-500); font-size: 12px; font-family: inherit;
+  transition: background 0.15s;
+}
+.geo-search-clear.visible { display: flex; }
+.geo-search-clear:hover { background: var(--brown-100); }
+.geo-tree-scroll { overflow-y: auto; flex: 1; }
+.geo-no-results {
+  padding: 20px 14px; text-align: center; font-size: 13px;
+  color: var(--brown-300); display: none;
+}
+.geo-tree-row.hidden-by-search { display: none; }
+.geo-tree-row {
+  display: flex; align-items: center; padding: 7px 10px; gap: 7px;
+  cursor: pointer; user-select: none; border-radius: 5px; margin: 1px 4px;
+  transition: background 0.1s;
+}
+.geo-tree-row:hover { background: var(--cream); }
+.geo-tree-chevron {
+  width: 14px; height: 14px; flex-shrink: 0; color: var(--brown-300);
+  transition: transform 0.18s; display: flex; align-items: center; justify-content: center;
+}
+.geo-tree-chevron.expanded { transform: rotate(90deg); }
+.geo-tree-chevron.leaf { visibility: hidden; }
+.geo-checkbox {
+  width: 15px; height: 15px; border: 1.5px solid var(--cream-dark); border-radius: 3px;
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: white; transition: all 0.15s;
+}
+.geo-checkbox.checked   { background: var(--teal); border-color: var(--teal); }
+.geo-checkbox.mixed     { background: var(--teal); border-color: var(--teal); opacity: 0.55; }
+.geo-tree-label { font-size: 13px; flex: 1; color: var(--brown-700); }
+.geo-level-pill {
+  font-size: 10px; font-weight: 700; padding: 1px 6px;
+  border-radius: 99px; flex-shrink: 0; opacity: 0.85;
+}
+.geo-hint {
+  font-size: 11px; color: var(--brown-300); padding: 6px 14px 9px;
+  border-top: 1px solid var(--cream-dark); margin-top: 3px; line-height: 1.4;
+}
+
+/* ============================================================
+   MODAL (Create Project / Subproject)
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.modal-overlay.visible { opacity: 1; pointer-events: auto; }
+
+.modal-panel {
+  background: var(--cream); border-radius: var(--radius-lg);
+  width: 100%; max-width: 560px; max-height: 85vh;
+  overflow-y: auto; box-shadow: var(--shadow-lg);
+  transform: translateY(20px);
+  transition: transform 0.25s;
+}
+.modal-overlay.visible .modal-panel { transform: translateY(0); }
+.modal-panel::-webkit-scrollbar { display: none; }
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24px 28px 16px; border-bottom: 1px solid var(--cream-dark);
+  position: sticky; top: 0; background: var(--cream); z-index: 1;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.modal-title { font-size: 18px; font-weight: 700; }
+.modal-close {
+  width: 32px; height: 32px; border-radius: 50%; border: none;
+  background: rgba(0,0,0,0.06); cursor: pointer; display: flex;
+  align-items: center; justify-content: center; color: var(--brown-700);
+  font-family: inherit; transition: background 0.2s;
+}
+.modal-close:hover { background: rgba(0,0,0,0.12); }
+
+.modal-body { padding: 24px 28px; }
+.modal-footer {
+  padding: 16px 28px 24px; display: flex; gap: 12px;
+  border-top: 1px solid var(--cream-dark);
+}
+
+.form-group { margin-bottom: 18px; }
+.form-label {
+  display: block; font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.8px;
+  color: var(--brown-500); margin-bottom: 6px;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: 11px 14px;
+  border: 1.5px solid #E8DDD3; border-radius: var(--radius-sm);
+  font-family: inherit; font-size: 14px; color: var(--brown-900);
+  background: white; transition: border-color 0.2s;
+  outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--teal);
+}
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-hint { font-size: 12px; color: var(--brown-300); margin-top: 5px; }
+
+.admin-tags-input {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px;
+  border: 1.5px solid #E8DDD3; border-radius: var(--radius-sm);
+  background: white; min-height: 44px; cursor: text;
+  transition: border-color 0.2s;
+}
+.admin-tags-input:focus-within { border-color: var(--teal); }
+.admin-tag {
+  display: flex; align-items: center; gap: 5px;
+  padding: 3px 8px 3px 10px; border-radius: 99px;
+  background: var(--teal-light); color: var(--teal-darker);
+  font-size: 12px; font-weight: 600;
+}
+.admin-tag-remove {
+  width: 16px; height: 16px; border-radius: 50%; border: none;
+  background: rgba(0,0,0,0.1); cursor: pointer; display: flex;
+  align-items: center; justify-content: center; padding: 0; font-size: 10px;
+  color: var(--teal-darker); font-family: inherit; flex-shrink: 0;
+}
+.admin-tag-remove:hover { background: rgba(0,0,0,0.2); }
+
+.btn-cancel {
+  flex: 1; padding: 12px; border-radius: var(--radius-sm);
+  border: 1.5px solid #E8DDD3; background: white; font-family: inherit;
+  font-size: 14px; font-weight: 600; color: var(--brown-700); cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-cancel:hover { background: var(--cream-dark); }
+.btn-submit {
+  flex: 2; padding: 12px; border-radius: var(--radius-sm);
+  border: none; background: var(--teal); color: white; font-family: inherit;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+.btn-submit:hover { background: var(--teal-dark); }
+.btn-submit:active { transform: scale(0.98); }
+
+/* Status pill select */
+.status-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.status-pill {
+  padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
+  border: 2px solid transparent; cursor: pointer; transition: all 0.15s;
+  background: white;
+}
+.status-pill.active-status { background: var(--green-light); border-color: var(--green); color: var(--green); }
+.status-pill.planning-status { background: var(--amber-light); border-color: var(--amber); color: var(--amber-dark); }
+.status-pill.closed-status { background: var(--red-light); border-color: var(--red); color: var(--red); }
+.status-pill:not(.active-status):not(.planning-status):not(.closed-status) {
+  border-color: #E8DDD3; color: var(--brown-500);
+}
+
 </style>
 </head>
 <body>
@@ -1602,7 +1902,7 @@ table.dash-table { width: 100%; border-collapse: collapse; }
           <!-- Toolbar -->
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
             <div style="font-size:14px;color:var(--brown-500);">3 projects · WaterAid Bénin</div>
-            <button class="reports-export" onclick="void(0)">
+            <button class="reports-export" onclick="showCreateProject()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               New Project
             </button>
@@ -1642,7 +1942,7 @@ table.dash-table { width: 100%; border-collapse: collapse; }
                   <div style="font-size:10px;color:var(--brown-500);">Pending</div>
                 </div>
               </div>
-              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;">View Reports</button>
+              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;" onclick="openProject(0)">Open Project</button>
             </div>
 
             <!-- Project card 2 -->
@@ -1674,7 +1974,7 @@ table.dash-table { width: 100%; border-collapse: collapse; }
                   <div style="font-size:10px;color:var(--brown-500);">Pending</div>
                 </div>
               </div>
-              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;">View Reports</button>
+              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;" onclick="openProject(1)">Open Project</button>
             </div>
 
             <!-- Project card 3 -->
@@ -1705,7 +2005,7 @@ table.dash-table { width: 100%; border-collapse: collapse; }
                   <div style="font-size:10px;color:var(--brown-500);">Pending</div>
                 </div>
               </div>
-              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;">View Reports</button>
+              <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;" onclick="openProject(2)">Open Project</button>
             </div>
 
           </div><!-- end project cards grid -->
@@ -1718,6 +2018,73 @@ table.dash-table { width: 100%; border-collapse: collapse; }
             </div>
           </div>
         </div>
+
+        <!-- ==================== PROJECT DETAIL PAGE ==================== -->
+        <div id="dash-project-detail" class="dash-page">
+
+          <!-- Hero -->
+          <div class="proj-detail-hero">
+            <button class="proj-detail-back" onclick="backToProjects()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+              My Projects
+            </button>
+            <div class="proj-detail-name" id="pdHeroName">Safe Water Ganvié</div>
+            <div class="proj-detail-meta" id="pdHeroMeta">ID: WA-PRJ-001 · WaterAid Bénin</div>
+            <div class="proj-detail-tags" id="pdHeroTags">
+              <span class="proj-detail-tag">Dept. Littoral</span>
+              <span class="proj-detail-tag">Comm. Sô-Ava</span>
+              <span class="proj-detail-tag">Arrond. Ganvié</span>
+              <span class="proj-detail-tag">Village Ganvié</span>
+            </div>
+          </div>
+
+          <!-- Stats row -->
+          <div class="proj-stats-grid">
+            <div class="proj-stat-card">
+              <div class="proj-stat-val" id="pdStatReports" style="color:var(--teal);">142</div>
+              <div class="proj-stat-label">Total Reports</div>
+              <div class="proj-stat-delta delta-up" id="pdStatReportsDelta">↑ +18 this week</div>
+            </div>
+            <div class="proj-stat-card">
+              <div class="proj-stat-val" id="pdStatCoverage" style="color:var(--green);">89%</div>
+              <div class="proj-stat-label">Coverage</div>
+              <div class="proj-stat-delta delta-up" id="pdStatCoverageDelta">↑ +4% vs last month</div>
+            </div>
+            <div class="proj-stat-card">
+              <div class="proj-stat-val" id="pdStatPending" style="color:var(--amber);">18</div>
+              <div class="proj-stat-label">Pending Review</div>
+              <div class="proj-stat-delta delta-down" id="pdStatPendingDelta">↓ 5 resolved today</div>
+            </div>
+            <div class="proj-stat-card">
+              <div class="proj-stat-val" id="pdStatMonitors" style="color:#7C3AED;">24</div>
+              <div class="proj-stat-label">Active Monitors</div>
+              <div class="proj-stat-delta delta-up" id="pdStatMonitorsDelta">↑ 3 joined this month</div>
+            </div>
+          </div>
+
+          <!-- Charts -->
+          <div class="proj-charts-row">
+            <div class="proj-chart-card">
+              <div class="proj-chart-title">Reports Over Time</div>
+              <div class="proj-chart-wrap"><canvas id="pdChartTimeline"></canvas></div>
+            </div>
+            <div class="proj-chart-card">
+              <div class="proj-chart-title">By Type</div>
+              <div class="proj-chart-wrap"><canvas id="pdChartTypes"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Subprojects -->
+          <div class="proj-subprojects-header">
+            <div class="proj-subprojects-title">Subprojects <span id="pdSubCount" style="font-size:13px;font-weight:600;color:var(--brown-300);margin-left:4px;"></span></div>
+            <button class="proj-add-btn" onclick="showCreateSubproject()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Subproject
+            </button>
+          </div>
+          <div id="pdSubprojectsList"></div>
+
+        </div><!-- end project detail -->
 
         <!-- ==================== VERIFICATION PAGE ==================== -->
         <div id="dash-verification" class="dash-page">
@@ -1971,6 +2338,139 @@ table.dash-table { width: 100%; border-collapse: collapse; }
       </div><!-- dash-content -->
     </div><!-- dash-main -->
   </div><!-- dash-layout -->
+</div>
+
+<!-- ============================================================
+     MODAL: CREATE PROJECT
+     ============================================================ -->
+<div class="modal-overlay" id="modalCreateProject">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div class="modal-title">New Project</div>
+      <button class="modal-close" onclick="closeCreateProject()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Project Name</label>
+        <input type="text" class="form-input" id="cpName" placeholder="e.g. Clean Water Initiative – Ouidah">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" id="cpDesc" placeholder="What will monitors track in this project?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Organization</label>
+          <input type="text" class="form-input" id="cpOrg" placeholder="e.g. WaterAid Bénin">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Project ID</label>
+          <input type="text" class="form-input" id="cpId" placeholder="e.g. WA-PRJ-004">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <div class="status-options" id="cpStatusOptions">
+          <button class="status-pill active-status" onclick="selectStatus(this,'Active')">Active</button>
+          <button class="status-pill planning-status" onclick="selectStatus(this,'Planning')">Planning</button>
+          <button class="status-pill closed-status" onclick="selectStatus(this,'Closed')">Closed</button>
+        </div>
+        <input type="hidden" id="cpStatus" value="Active">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Start Date</label>
+          <input type="date" class="form-input" id="cpStart">
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Date (optional)</label>
+          <input type="date" class="form-input" id="cpEnd">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeCreateProject()">Cancel</button>
+      <button class="btn-submit" onclick="submitCreateProject()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: CREATE SUBPROJECT
+     ============================================================ -->
+<div class="modal-overlay" id="modalCreateSubproject">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div class="modal-title">New Subproject</div>
+      <button class="modal-close" onclick="closeCreateSubproject()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Subproject Name</label>
+        <input type="text" class="form-input" id="cspName" placeholder="e.g. Pump Monitoring – Sector A">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Objective</label>
+        <textarea class="form-textarea" id="cspDesc" placeholder="What specific aspect will this subproject track?" style="min-height:64px;"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Geographic Scope</label>
+        <div class="geo-selector" id="cspGeoSelector">
+          <div class="geo-trigger" id="cspGeoTrigger" onclick="toggleGeoDropdown()">
+            <span class="geo-placeholder" id="cspGeoPlaceholder">Select areas — region, commune, arrond. or village…</span>
+          </div>
+          <div class="geo-dropdown" id="cspGeoDropdown">
+            <div class="geo-search-wrap">
+              <svg class="geo-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" class="geo-search-input" id="cspGeoSearchInput" placeholder="Search areas... e.g. Ganvié, Ouidah" oninput="handleGeoSearch(this.value)" onclick="event.stopPropagation()">
+              <button class="geo-search-clear" id="cspGeoSearchClear" onclick="clearGeoSearch(event)">&times;</button>
+            </div>
+            <div class="geo-tree-scroll">
+              <div id="cspGeoTree"></div>
+              <div class="geo-no-results" id="cspGeoNoResults">No areas match your search</div>
+            </div>
+            <div class="geo-hint">Check any level · mix freely across branches · type to search</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lead Monitor <span style="font-weight:400;color:var(--brown-300);font-size:12px;">(optional)</span></label>
+        <input type="text" class="form-input" id="cspLead" placeholder="e.g. Kofi Amevor">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <div class="status-options" id="cspStatusOptions">
+          <button class="status-pill active-status" onclick="selectSubStatus(this,'Active')">Active</button>
+          <button class="status-pill planning-status" onclick="selectSubStatus(this,'Planning')">Planning</button>
+          <button class="status-pill closed-status" onclick="selectSubStatus(this,'Closed')">Closed</button>
+        </div>
+        <input type="hidden" id="cspStatus" value="Active">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Target Reports</label>
+          <input type="number" class="form-input" id="cspTarget" placeholder="e.g. 50">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Frequency</label>
+          <select class="form-select" id="cspFreq">
+            <option>Weekly</option>
+            <option>Bi-weekly</option>
+            <option>Monthly</option>
+            <option>On demand</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeCreateSubproject()">Cancel</button>
+      <button class="btn-submit" onclick="submitCreateSubproject()">Add Subproject</button>
+    </div>
+  </div>
 </div>
 
 <!-- ============================================================
@@ -2322,6 +2822,632 @@ document.addEventListener('click', function(e) {
     e.target.parentElement.querySelectorAll('.verif-filter').forEach(t => t.classList.remove('active'));
     e.target.classList.add('active');
   }
+});
+
+/* ==================== PROJECTS DATA ==================== */
+const projectsData = [
+  {
+    id: 0, name: 'Safe Water Ganvié', pid: 'WA-PRJ-001', org: 'WaterAid Bénin', status: 'Active',
+    color: '#2563EB',
+    tags: ['Dept. Littoral','Comm. Sô-Ava','Arrond. Ganvié','Village Ganvié','Village Totchédji'],
+    stats: { reports: 142, coverage: '89%', pending: 18, monitors: 24 },
+    statsDeltas: ['↑ +18 this week','↑ +4% vs last month','↓ 5 resolved today','↑ 3 joined this month'],
+    timelineLabels: ['May','Jun','Jul','Aug','Sep','Oct'],
+    timelineData:   [14, 22, 31, 28, 35, 12],
+    typeLabels: ['Water Pump','Sanitation','Quality','Other'],
+    typeData:   [58, 34, 28, 22],
+  },
+  {
+    id: 1, name: 'Distribution Network Sô-Ava', pid: 'WA-PRJ-002', org: 'WaterAid Bénin', status: 'Active',
+    color: '#16A34A',
+    tags: ['Dept. Littoral','Comm. Sô-Ava','Village Zoungamè','Village Houedo-Agame'],
+    stats: { reports: 84, coverage: '97%', pending: 14, monitors: 16 },
+    statsDeltas: ['↑ +9 this week','↑ +2% vs last month','↓ 3 resolved today','→ No change'],
+    timelineLabels: ['May','Jun','Jul','Aug','Sep','Oct'],
+    timelineData:   [8, 14, 18, 16, 20, 8],
+    typeLabels: ['Distribution','Leakage','Quality','Other'],
+    typeData:   [40, 18, 16, 10],
+  },
+  {
+    id: 2, name: 'School Hygiene Cotonou', pid: 'WA-PRJ-003', org: 'WaterAid Bénin', status: 'Planning',
+    color: '#F59E0B',
+    tags: ['Dept. Littoral','Comm. Cotonou','Arrond. Sainte-Rita'],
+    stats: { reports: 22, coverage: '41%', pending: 6, monitors: 8 },
+    statsDeltas: ['↑ +4 this week','↑ +12% vs last month','→ No change','↑ 2 joined this month'],
+    timelineLabels: ['Aug','Sep','Oct'],
+    timelineData:   [5, 10, 7],
+    typeLabels: ['Sanitation','Hygiene','Water','Other'],
+    typeData:   [10, 7, 3, 2],
+  }
+];
+
+let activeProjectId = 0;
+let projectSubprojects = { 0: [
+  { name: 'Pump Monitoring – Sector A', area: 'Village Ganvié Nord', lead: 'Kofi A.', status: 'Active', reports: 68, coverage: '91%' },
+  { name: 'Water Quality Checks', area: 'Village Totchédji', lead: 'Sèna W.', status: 'Active', reports: 42, coverage: '82%' },
+], 1: [], 2: [] };
+
+/* ==================== GEO SELECTOR DATA & LOGIC ==================== */
+const GEO_DATA = [
+  { id:'dept-littoral', label:'Dept. Littoral', level:'dept', children:[
+    { id:'comm-so-ava', label:'Comm. Sô-Ava', level:'commune', children:[
+      { id:'arr-ganvie', label:'Arrond. Ganvié', level:'arrond', children:[
+        { id:'vill-ganvie',   label:'Village Ganvié',        level:'village' },
+        { id:'vill-totch',    label:'Village Totchédji',     level:'village' },
+        { id:'vill-houedo',   label:'Village Houedo-Agamè',  level:'village' },
+      ]},
+      { id:'arr-so-ava-ctr', label:'Arrond. Sô-Ava Centre', level:'arrond', children:[
+        { id:'vill-zoungame', label:'Village Zoungamè',      level:'village' },
+        { id:'vill-ahomey',   label:'Village Ahomey-Lokpo',  level:'village' },
+      ]},
+    ]},
+    { id:'comm-cotonou', label:'Comm. Cotonou', level:'commune', children:[
+      { id:'arr-sainte-rita', label:'Arrond. Sainte-Rita', level:'arrond', children:[
+        { id:'vill-cot4', label:'Quartier Cotonou 4', level:'village' },
+        { id:'vill-cot5', label:'Quartier Cotonou 5', level:'village' },
+      ]},
+      { id:'arr-gbegamey', label:'Arrond. Gbégamey', level:'arrond', children:[
+        { id:'vill-gbeg', label:'Quartier Gbégamey', level:'village' },
+      ]},
+    ]},
+  ]},
+  { id:'dept-atlantique', label:'Dept. Atlantique', level:'dept', children:[
+    { id:'comm-ouidah', label:'Comm. Ouidah', level:'commune', children:[
+      { id:'arr-ouidah1', label:'Arrond. Ouidah I', level:'arrond', children:[
+        { id:'vill-ouidah-ctr', label:'Village Ouidah Centre', level:'village' },
+        { id:'vill-avame',      label:'Village Avamè',         level:'village' },
+      ]},
+    ]},
+    { id:'comm-abomey-calavi', label:'Comm. Abomey-Calavi', level:'commune', children:[
+      { id:'arr-calavi', label:'Arrond. Calavi', level:'arrond', children:[
+        { id:'vill-calavi',  label:'Village Calavi',  level:'village' },
+        { id:'vill-godomey', label:'Village Godomey', level:'village' },
+      ]},
+    ]},
+  ]},
+];
+
+const GEO_LEVEL_STYLE = {
+  dept:    { bg:'#FEE2E2', color:'#991B1B', label:'Dept' },
+  commune: { bg:'#DBEAFE', color:'#1E40AF', label:'Commune' },
+  arrond:  { bg:'#EDE9FE', color:'#5B21B6', label:'Arrond.' },
+  village: { bg:'#D1FAE5', color:'#065F46', label:'Village' },
+};
+
+let geoChecked  = new Set();
+let geoExpanded = new Set(['dept-littoral']);
+
+function geoGetNode(id, nodes) {
+  for (const n of (nodes || GEO_DATA)) {
+    if (n.id === id) return n;
+    if (n.children) { const f = geoGetNode(id, n.children); if (f) return f; }
+  }
+  return null;
+}
+function geoDescendants(node) {
+  let ids = [node.id];
+  if (node.children) node.children.forEach(c => ids = ids.concat(geoDescendants(c)));
+  return ids;
+}
+function geoNodeState(node) {
+  if (!node.children || !node.children.length) return geoChecked.has(node.id) ? 'checked' : 'unchecked';
+  const states = node.children.map(geoNodeState);
+  if (states.every(s => s === 'checked'))   return 'checked';
+  if (states.every(s => s === 'unchecked')) return 'unchecked';
+  return 'mixed';
+}
+/* Walk tree and return the highest-level fully-checked nodes (avoid double-counting) */
+function geoSummary() {
+  const tags = [];
+  function walk(node) {
+    const s = geoNodeState(node);
+    if (s === 'checked')     { tags.push(node); return; }
+    if (s === 'mixed' && node.children) node.children.forEach(walk);
+  }
+  GEO_DATA.forEach(walk);
+  return tags;
+}
+function toggleGeoNode(nodeId) {
+  const node = geoGetNode(nodeId);
+  if (!node) return;
+  const state = geoNodeState(node);
+  const ids   = geoDescendants(node);
+  if (state === 'checked') ids.forEach(id => geoChecked.delete(id));
+  else                     ids.forEach(id => geoChecked.add(id));
+  renderGeoTree();
+  renderGeoTags();
+}
+function toggleGeoExpand(nodeId, e) {
+  e.stopPropagation();
+  if (geoExpanded.has(nodeId)) geoExpanded.delete(nodeId);
+  else                         geoExpanded.add(nodeId);
+  renderGeoTree();
+}
+function renderGeoTags() {
+  const trigger = document.getElementById('cspGeoTrigger');
+  const ph      = document.getElementById('cspGeoPlaceholder');
+  if (!trigger) return;
+  trigger.querySelectorAll('.geo-tag').forEach(t => t.remove());
+  const tags = geoSummary();
+  ph.style.display = tags.length ? 'none' : '';
+  tags.forEach(item => {
+    const span = document.createElement('span');
+    span.className = 'geo-tag';
+    span.innerHTML = `${item.label}<button class="geo-tag-x" onclick="geoRemoveTag('${item.id}',event)">×</button>`;
+    trigger.insertBefore(span, ph);
+  });
+}
+function geoRemoveTag(nodeId, e) {
+  e.stopPropagation();
+  const node = geoGetNode(nodeId);
+  if (node) geoDescendants(node).forEach(id => geoChecked.delete(id));
+  renderGeoTree();
+  renderGeoTags();
+}
+let geoSearchTerm = '';
+
+/* Collect all labels from node and descendants (lowercased) */
+function geoSubtreeLabels(node) {
+  let labels = [node.label.toLowerCase()];
+  if (node.children) node.children.forEach(c => labels = labels.concat(geoSubtreeLabels(c)));
+  return labels;
+}
+
+/* Check if a node or any of its descendants matches the search term */
+function geoNodeMatches(node, term) {
+  if (!term) return true;
+  const t = term.toLowerCase();
+  return geoSubtreeLabels(node).some(l => l.includes(t));
+}
+
+/* Check if this specific node's own label matches */
+function geoOwnLabelMatches(node, term) {
+  if (!term) return true;
+  return node.label.toLowerCase().includes(term.toLowerCase());
+}
+
+function handleGeoSearch(value) {
+  geoSearchTerm = value.trim();
+  const clearBtn = document.getElementById('cspGeoSearchClear');
+  if (clearBtn) clearBtn.classList.toggle('visible', geoSearchTerm.length > 0);
+
+  // When searching, auto-expand matching branches
+  if (geoSearchTerm) {
+    function autoExpand(nodes) {
+      for (const node of nodes) {
+        if (node.children && geoNodeMatches(node, geoSearchTerm)) {
+          geoExpanded.add(node.id);
+          autoExpand(node.children);
+        }
+      }
+    }
+    autoExpand(GEO_DATA);
+  }
+  renderGeoTree();
+}
+
+function clearGeoSearch(e) {
+  e.stopPropagation();
+  const input = document.getElementById('cspGeoSearchInput');
+  if (input) input.value = '';
+  geoSearchTerm = '';
+  const clearBtn = document.getElementById('cspGeoSearchClear');
+  if (clearBtn) clearBtn.classList.remove('visible');
+  renderGeoTree();
+  if (input) input.focus();
+}
+
+function renderGeoTree() {
+  const container = document.getElementById('cspGeoTree');
+  if (!container) return;
+  container.innerHTML = '';
+  const noResults = document.getElementById('cspGeoNoResults');
+  let matchCount = 0;
+  const term = geoSearchTerm;
+
+  function renderNode(node, depth) {
+    // If searching and this entire subtree doesn't match, skip it
+    if (term && !geoNodeMatches(node, term)) return;
+
+    matchCount++;
+    const hasChildren = !!(node.children && node.children.length);
+    const isExpanded  = geoExpanded.has(node.id);
+    const state       = geoNodeState(node);
+    const sty         = GEO_LEVEL_STYLE[node.level] || { bg:'#F3F4F6', color:'#374151', label:node.level };
+    const row = document.createElement('div');
+    row.className = 'geo-tree-row';
+    row.style.paddingLeft = `${10 + depth * 18}px`;
+    // chevron
+    const chev = document.createElement('span');
+    chev.className = 'geo-tree-chevron' + (hasChildren ? (isExpanded ? ' expanded' : '') : ' leaf');
+    if (hasChildren) {
+      chev.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg>`;
+      chev.onclick = (e) => toggleGeoExpand(node.id, e);
+    }
+    // checkbox
+    const cb = document.createElement('span');
+    cb.className = 'geo-checkbox' + (state === 'checked' ? ' checked' : state === 'mixed' ? ' mixed' : '');
+    if (state === 'checked') cb.innerHTML = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+    else if (state === 'mixed') cb.innerHTML = `<svg width="9" height="2" viewBox="0 0 9 2"><rect width="9" height="2" rx="1" fill="white"/></svg>`;
+    // label — highlight matching text
+    const lbl = document.createElement('span');
+    lbl.className = 'geo-tree-label';
+    if (term && geoOwnLabelMatches(node, term)) {
+      const idx = node.label.toLowerCase().indexOf(term.toLowerCase());
+      const before = node.label.slice(0, idx);
+      const match  = node.label.slice(idx, idx + term.length);
+      const after  = node.label.slice(idx + term.length);
+      lbl.innerHTML = `${before}<mark style="background:#CCFBF1;color:var(--teal-dark);padding:0 1px;border-radius:2px;">${match}</mark>${after}`;
+    } else {
+      lbl.textContent = node.label;
+    }
+    // level badge
+    const badge = document.createElement('span');
+    badge.className = 'geo-level-pill';
+    badge.style.background = sty.bg;
+    badge.style.color = sty.color;
+    badge.textContent = sty.label;
+    row.onclick = () => {
+      if (hasChildren && !isExpanded) geoExpanded.add(node.id);
+      toggleGeoNode(node.id);
+    };
+    row.appendChild(chev);
+    row.appendChild(cb);
+    row.appendChild(lbl);
+    row.appendChild(badge);
+    container.appendChild(row);
+    if (hasChildren && isExpanded) node.children.forEach(c => renderNode(c, depth + 1));
+  }
+  GEO_DATA.forEach(n => renderNode(n, 0));
+
+  // Show/hide no-results message
+  if (noResults) noResults.style.display = (term && matchCount === 0) ? 'block' : 'none';
+}
+function toggleGeoDropdown() {
+  const dd  = document.getElementById('cspGeoDropdown');
+  const trig = document.getElementById('cspGeoTrigger');
+  const opening = !dd.classList.contains('open');
+  dd.classList.toggle('open');
+  trig.classList.toggle('open');
+  if (opening) renderGeoTree();
+}
+function closeGeoDropdown() {
+  const dd  = document.getElementById('cspGeoDropdown');
+  const trig = document.getElementById('cspGeoTrigger');
+  if (dd)  dd.classList.remove('open');
+  if (trig) trig.classList.remove('open');
+}
+function resetGeoSelector() {
+  geoChecked.clear();
+  geoExpanded.clear();
+  geoExpanded.add('dept-littoral');
+  geoSearchTerm = '';
+  const searchInput = document.getElementById('cspGeoSearchInput');
+  if (searchInput) searchInput.value = '';
+  const clearBtn = document.getElementById('cspGeoSearchClear');
+  if (clearBtn) clearBtn.classList.remove('visible');
+  const trig = document.getElementById('cspGeoTrigger');
+  if (trig) {
+    trig.querySelectorAll('.geo-tag').forEach(t => t.remove());
+    const ph = document.getElementById('cspGeoPlaceholder');
+    if (ph) ph.style.display = '';
+  }
+  closeGeoDropdown();
+}
+// Close geo dropdown on outside click
+document.addEventListener('click', function(e) {
+  const sel = document.getElementById('cspGeoSelector');
+  if (sel && !sel.contains(e.target)) closeGeoDropdown();
+});
+
+let pdChartTimelineInst = null;
+let pdChartTypesInst = null;
+
+function openProject(id) {
+  activeProjectId = id;
+  const p = projectsData[id];
+
+  // Update hero
+  document.getElementById('pdHeroName').textContent = p.name;
+  document.getElementById('pdHeroMeta').textContent = 'ID: ' + p.pid + ' · ' + p.org;
+  const tagsEl = document.getElementById('pdHeroTags');
+  tagsEl.innerHTML = p.tags.map(t => `<span class="proj-detail-tag">${t}</span>`).join('');
+
+  // Update stats
+  document.getElementById('pdStatReports').textContent = p.stats.reports;
+  document.getElementById('pdStatCoverage').textContent = p.stats.coverage;
+  document.getElementById('pdStatPending').textContent = p.stats.pending;
+  document.getElementById('pdStatMonitors').textContent = p.stats.monitors;
+  document.getElementById('pdStatReportsDelta').textContent = p.statsDeltas[0];
+  document.getElementById('pdStatCoverageDelta').textContent = p.statsDeltas[1];
+  document.getElementById('pdStatPendingDelta').textContent = p.statsDeltas[2];
+  document.getElementById('pdStatMonitorsDelta').textContent = p.statsDeltas[3];
+
+  // Show page
+  showDashPage('project-detail', null);
+  document.getElementById('dash-page-title').textContent = p.name;
+
+  // Init charts after render
+  setTimeout(() => initProjectCharts(p), 150);
+  renderSubprojects(id);
+}
+
+function backToProjects() {
+  showDashPage('projects', document.querySelector('.dash-nav-item[onclick*="projects"]'));
+}
+
+function initProjectCharts(p) {
+  // Destroy old instances
+  if (pdChartTimelineInst) { pdChartTimelineInst.destroy(); pdChartTimelineInst = null; }
+  if (pdChartTypesInst) { pdChartTypesInst.destroy(); pdChartTypesInst = null; }
+
+  const tlCtx = document.getElementById('pdChartTimeline');
+  const tyCtx = document.getElementById('pdChartTypes');
+  if (!tlCtx || !tyCtx) return;
+
+  pdChartTimelineInst = new Chart(tlCtx, {
+    type: 'bar',
+    data: {
+      labels: p.timelineLabels,
+      datasets: [{
+        label: 'Reports',
+        data: p.timelineData,
+        backgroundColor: 'rgba(13,148,136,0.75)',
+        borderRadius: 6, borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#F5F0EB' }, ticks: { font: { family: 'DM Sans' }, stepSize: 10 } },
+        x: { grid: { display: false }, ticks: { font: { family: 'DM Sans' } } }
+      }
+    }
+  });
+
+  const typeColors = ['rgba(13,148,136,0.8)','rgba(22,163,74,0.8)','rgba(245,158,11,0.8)','rgba(161,136,127,0.8)'];
+  pdChartTypesInst = new Chart(tyCtx, {
+    type: 'doughnut',
+    data: {
+      labels: p.typeLabels,
+      datasets: [{
+        data: p.typeData,
+        backgroundColor: typeColors,
+        borderWidth: 2, borderColor: '#FDF6EE',
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: 'DM Sans', size: 11 }, padding: 10, boxWidth: 10, boxHeight: 10 }
+        }
+      }
+    }
+  });
+}
+
+function renderSubprojects(projectId) {
+  const subs = projectSubprojects[projectId] || [];
+  const container = document.getElementById('pdSubprojectsList');
+  const countEl = document.getElementById('pdSubCount');
+  countEl.textContent = subs.length ? `(${subs.length})` : '';
+
+  if (subs.length === 0) {
+    container.innerHTML = `
+      <div class="subproject-empty">
+        <div class="subproject-empty-icon">📂</div>
+        <div class="subproject-empty-text">No subprojects yet</div>
+        <div class="subproject-empty-sub" style="color:var(--brown-300);">Click "Add Subproject" to create the first one</div>
+      </div>`;
+    return;
+  }
+
+  const statusColor = { Active: 'var(--green)', Planning: 'var(--amber)', Closed: 'var(--red)' };
+  container.innerHTML = subs.map((s, i) => `
+    <div class="subproject-card">
+      <div class="subproject-dot" style="background:${statusColor[s.status] || 'var(--brown-300)'}"></div>
+      <div class="subproject-info">
+        <div class="subproject-name">${s.name}</div>
+        <div class="subproject-meta">${s.area} · ${s.lead} · <span style="color:${statusColor[s.status] || 'var(--brown-300)'};">${s.status}</span></div>
+      </div>
+      <div class="subproject-stats">
+        <div class="subproject-stat">
+          <div class="subproject-stat-val" style="color:var(--teal);">${s.reports}</div>
+          <div class="subproject-stat-label">Reports</div>
+        </div>
+        <div class="subproject-stat">
+          <div class="subproject-stat-val" style="color:var(--green);">${s.coverage}</div>
+          <div class="subproject-stat-label">Coverage</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ==================== CREATE PROJECT MODAL ==================== */
+function showCreateProject() {
+  document.getElementById('modalCreateProject').classList.add('visible');
+}
+function closeCreateProject() {
+  document.getElementById('modalCreateProject').classList.remove('visible');
+}
+
+function selectStatus(btn, val) {
+  document.querySelectorAll('#cpStatusOptions .status-pill').forEach(b => {
+    b.style.background = ''; b.style.borderColor = '#E8DDD3'; b.style.color = 'var(--brown-500)';
+  });
+  btn.style.background = '';
+  document.getElementById('cpStatus').value = val;
+  // re-apply active class logic via JS
+  document.querySelectorAll('#cpStatusOptions .status-pill').forEach(b => b.removeAttribute('style'));
+  const classMap = { Active: 'active-status', Planning: 'planning-status', Closed: 'closed-status' };
+  document.querySelectorAll('#cpStatusOptions .status-pill').forEach(b => {
+    b.className = 'status-pill ' + (b.textContent.trim() === val ? classMap[val] || '' : '');
+    if (b.textContent.trim() !== val) b.style.borderColor = '#E8DDD3';
+  });
+  document.getElementById('cpStatus').value = val;
+}
+
+function handleTagInput(e, containerId, inputId) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    const input = document.getElementById(inputId);
+    const val = input.value.trim().replace(/,$/, '');
+    if (!val) return;
+    const container = document.getElementById(containerId);
+    const tag = document.createElement('span');
+    tag.className = 'admin-tag';
+    tag.innerHTML = `${val}<button class="admin-tag-remove" onclick="this.parentElement.remove()">×</button>`;
+    container.insertBefore(tag, input);
+    input.value = '';
+  }
+}
+
+function submitCreateProject() {
+  const name = document.getElementById('cpName').value.trim();
+  if (!name) { document.getElementById('cpName').focus(); return; }
+
+  const pid = document.getElementById('cpId').value.trim() || 'WA-PRJ-00' + (projectsData.length + 1);
+  const org = document.getElementById('cpOrg').value.trim() || 'WaterAid Bénin';
+  const status = document.getElementById('cpStatus').value || 'Active';
+
+  const colors = ['#8B5CF6','#EC4899','#F97316','#06B6D4','#84CC16'];
+  const newId = projectsData.length;
+  projectsData.push({
+    id: newId, name, pid, org, status, color: colors[newId % colors.length], tags: [],
+    stats: { reports: 0, coverage: '0%', pending: 0, monitors: 0 },
+    statsDeltas: ['No data yet','No data yet','No data yet','No data yet'],
+    timelineLabels: ['Oct'], timelineData: [0],
+    typeLabels: ['Reports'], typeData: [0],
+  });
+  projectSubprojects[newId] = [];
+
+  closeCreateProject();
+  // Clear form
+  document.getElementById('cpName').value = '';
+  document.getElementById('cpDesc').value = '';
+  document.getElementById('cpOrg').value = '';
+  document.getElementById('cpId').value = '';
+
+  // Inject new card into the grid
+  const cardsGrid = document.querySelector('#dash-projects > div[style*="grid"]');
+  if (cardsGrid) {
+    const statusBadge = status === 'Active' ? 'dash-badge-verified' : status === 'Planning' ? 'dash-badge-pending' : 'dash-badge-flagged';
+    const borderColor = colors[newId % colors.length];
+    const card = document.createElement('div');
+    card.innerHTML = `
+      <div style="background:var(--white);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-sm);border-left:4px solid ${borderColor};">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;">${name}</div>
+            <div style="font-size:12px;color:var(--brown-500);margin-top:2px;">ID: ${pid} · ${status}</div>
+          </div>
+          <span class="dash-badge ${statusBadge}" style="flex-shrink:0;">${status}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+          <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+            <div style="font-size:20px;font-weight:700;color:var(--brown-300);">0</div>
+            <div style="font-size:10px;color:var(--brown-500);">Reports</div>
+          </div>
+          <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+            <div style="font-size:20px;font-weight:700;color:var(--brown-300);">—</div>
+            <div style="font-size:10px;color:var(--brown-500);">Coverage</div>
+          </div>
+          <div style="text-align:center;padding:8px;background:var(--cream);border-radius:var(--radius-sm);">
+            <div style="font-size:20px;font-weight:700;color:var(--brown-300);">0</div>
+            <div style="font-size:10px;color:var(--brown-500);">Pending</div>
+          </div>
+        </div>
+        <button style="width:100%;padding:9px;border-radius:var(--radius-sm);background:var(--teal);color:white;font-size:13px;font-weight:700;" onclick="openProject(${newId})">Open Project</button>
+      </div>`;
+    cardsGrid.appendChild(card.firstElementChild);
+    const counter = document.querySelector('#dash-projects > div:first-child > div');
+    if (counter) counter.textContent = projectsData.length + ' projects · WaterAid Bénin';
+  }
+}
+
+/* ==================== CREATE SUBPROJECT MODAL ==================== */
+function showCreateSubproject() {
+  resetGeoSelector();
+  document.getElementById('modalCreateSubproject').classList.add('visible');
+}
+function closeCreateSubproject() {
+  document.getElementById('modalCreateSubproject').classList.remove('visible');
+}
+
+function selectSubStatus(btn, val) {
+  document.querySelectorAll('#cspStatusOptions .status-pill').forEach(b => {
+    b.className = 'status-pill ' + (b.textContent.trim() === val ?
+      (val === 'Active' ? 'active-status' : val === 'Planning' ? 'planning-status' : 'closed-status') : '');
+    if (b.textContent.trim() !== val) b.style.borderColor = '#E8DDD3';
+    else b.style.borderColor = '';
+  });
+  document.getElementById('cspStatus').value = val;
+}
+
+function submitCreateSubproject() {
+  const name = document.getElementById('cspName').value.trim();
+  if (!name) { document.getElementById('cspName').focus(); return; }
+
+  const geoTags = geoSummary();
+  const area = geoTags.length ? geoTags.map(t => t.label).join(', ') : '—';
+  const lead = document.getElementById('cspLead').value.trim() || '—';
+  const status = document.getElementById('cspStatus').value || 'Active';
+
+  if (!projectSubprojects[activeProjectId]) projectSubprojects[activeProjectId] = [];
+  projectSubprojects[activeProjectId].push({ name, area, lead, status, reports: 0, coverage: '0%' });
+
+  // Clear form
+  ['cspName','cspDesc','cspLead','cspTarget'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  resetGeoSelector();
+  document.getElementById('cspStatus').value = 'Active';
+  document.querySelectorAll('#cspStatusOptions .status-pill').forEach(b => {
+    b.className = 'status-pill ' + (b.textContent.trim() === 'Active' ? 'active-status' : '');
+    if (b.textContent.trim() !== 'Active') b.style.borderColor = '#E8DDD3';
+    else b.style.borderColor = '';
+  });
+
+  closeCreateSubproject();
+  renderSubprojects(activeProjectId);
+}
+
+/* ==================== OVERRIDE showDashPage for project-detail ==================== */
+const _origShowDashPage = showDashPage;
+showDashPage = function(id, el) {
+  // Handle project-detail as a special case
+  document.querySelectorAll('.dash-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.dash-nav-item').forEach(n => n.classList.remove('active'));
+
+  const pageEl = document.getElementById('dash-' + id);
+  if (pageEl) pageEl.classList.add('active');
+  if (el) el.classList.add('active');
+
+  const titles = {
+    overview: 'Overview', projects: 'My Projects', verification: 'Field Review',
+    reports: 'Project Reports', map: 'Map', quality: 'Data Quality',
+    'project-detail': activeProjectId >= 0 ? projectsData[activeProjectId]?.name || 'Project' : 'Project'
+  };
+  const titleEl = document.getElementById('dash-page-title');
+  if (titleEl) titleEl.textContent = titles[id] || id;
+
+  if (id === 'overview') setTimeout(initDashboard, 200);
+  if (id === 'map') setTimeout(initDashMap, 200);
+  if (id === 'quality') setTimeout(initQualityCharts, 200);
+};
+
+/* ==================== CLOSE MODALS ON OVERLAY CLICK ==================== */
+document.getElementById('modalCreateProject').addEventListener('click', function(e) {
+  if (e.target === this) closeCreateProject();
+});
+document.getElementById('modalCreateSubproject').addEventListener('click', function(e) {
+  if (e.target === this) closeCreateSubproject();
 });
 
 /* ==================== INIT ==================== */
